@@ -20,18 +20,6 @@ pub fn set(app: &AppHandle, enabled: bool) -> Result<(), String> {
 
 /// The plugin's Windows mode writes the Run key under HKLM when Crest runs elevated, and a normal session can never remove that again.
 #[cfg(all(windows, not(feature = "store")))]
-fn quoted_path(exe: &std::path::Path) -> String {
-    let s = exe.display().to_string();
-    if s.starts_with('"') && s.ends_with('"') { s } else { format!("\"{s}\"") }
-}
-
-/// Whether the stored HKCU Run value is unquoted or points to a different executable than `current` (#122).
-#[cfg(all(windows, not(feature = "store")))]
-fn needs_refresh(registered: &str, current: &std::path::Path) -> bool {
-    !registered.trim().eq_ignore_ascii_case(&quoted_path(current))
-}
-
-#[cfg(all(windows, not(feature = "store")))]
 fn run_key(app: &AppHandle) -> Result<auto_launch::AutoLaunch, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     auto_launch::AutoLaunchBuilder::new()
@@ -40,6 +28,33 @@ fn run_key(app: &AppHandle) -> Result<auto_launch::AutoLaunch, String> {
         .set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser)
         .build()
         .map_err(|e| e.to_string())
+}
+
+#[cfg(all(windows, not(feature = "store")))]
+fn quoted_path(exe: &std::path::Path) -> String {
+    let s = exe.display().to_string();
+    if s.starts_with('"') && s.ends_with('"') { s } else { format!("\"{s}\"") }
+}
+
+#[cfg(all(windows, not(feature = "store")))]
+fn plain_path(p: &str) -> String {
+    p.trim_start_matches(r"\\?\").to_lowercase()
+}
+
+/// Whether the stored HKCU Run value should be rewritten to `quoted_path(current)` (#122):
+/// same exe without quotes, or another exe that no longer exists. Another existing exe is left alone.
+#[cfg(all(windows, not(feature = "store")))]
+fn needs_refresh(registered: &str, current: &std::path::Path, exists: impl Fn(&std::path::Path) -> bool) -> bool {
+    let trimmed = registered.trim();
+    let stored = trimmed.trim_matches('"');
+    if stored.is_empty() {
+        return true;
+    }
+    if plain_path(stored) == plain_path(&current.to_string_lossy()) {
+        !(trimmed.starts_with('"') && trimmed.ends_with('"') && trimmed.len() >= 2)
+    } else {
+        !exists(std::path::Path::new(stored))
+    }
 }
 
 /// Shown (translated) when an entry for all users, written by an elevated Crest, stays after switching off.
@@ -91,7 +106,7 @@ pub fn refresh(app: &AppHandle) {
     let Ok(exe) = std::env::current_exe() else { return };
     let name = &app.package_info().name;
     let Some(registered) = read_hkcu_run(name) else { return };
-    if needs_refresh(&registered, &exe) {
+    if needs_refresh(&registered, &exe, |p| p.exists()) {
         write_hkcu_run(name, &quoted_path(&exe));
     }
 }
@@ -126,13 +141,25 @@ mod tests {
     }
 
     #[test]
-    fn needs_refresh_detects_unquoted_and_stale_paths() {
+    fn needs_refresh_covers_unquoted_missing_and_existing_other_exe() {
         let current = Path::new(r"C:\Users\John Doe\AppData\Local\Crest\crest.exe");
-        assert!(needs_refresh(r"C:\Users\John Doe\AppData\Local\Crest\crest.exe", current));
-        assert!(needs_refresh(r"C:\Users\John Doe\AppData\Local\Crest\crest.exe ", current));
-        assert!(needs_refresh(r#""C:\Users\John Doe\Downloads\crest.exe""#, current));
-        assert!(!needs_refresh(r#""C:\Users\John Doe\AppData\Local\Crest\crest.exe""#, current));
-        assert!(!needs_refresh(r#""c:\users\john doe\appdata\local\crest\crest.exe" "#, current));
+        let portable = Path::new(r"D:\Portable\Crest\crest.exe");
+        let exists = |p: &Path| plain_path(&p.to_string_lossy()) == plain_path(&portable.to_string_lossy());
+
+        // Same exe without quotes -> rewrite quoted.
+        assert!(needs_refresh(r"C:\Users\John Doe\AppData\Local\Crest\crest.exe", current, exists));
+        assert!(needs_refresh(r"C:\Users\John Doe\AppData\Local\Crest\crest.exe ", current, exists));
+        assert!(needs_refresh(r"\\?\C:\Users\John Doe\AppData\Local\Crest\crest.exe", current, exists));
+        // Same exe already quoted -> leave alone (case, verbatim prefix and trailing space ignored).
+        assert!(!needs_refresh(r#""C:\Users\John Doe\AppData\Local\Crest\crest.exe""#, current, exists));
+        assert!(!needs_refresh(r#""c:\users\john doe\appdata\local\crest\crest.exe" "#, current, exists));
+        assert!(!needs_refresh(r#""\\?\C:\Users\John Doe\AppData\Local\Crest\crest.exe""#, current, exists));
+        // Another exe that no longer exists -> point at current.
+        assert!(needs_refresh(r#""C:\Users\John Doe\Downloads\crest.exe""#, current, exists));
+        assert!(needs_refresh(r"C:\Users\John Doe\Downloads\crest.exe ", current, exists));
+        // Another exe that still exists (e.g. portable copy) -> leave it alone.
+        assert!(!needs_refresh(r#""D:\Portable\Crest\crest.exe""#, current, exists));
+        assert!(!needs_refresh(r"D:\Portable\Crest\crest.exe ", current, exists));
     }
 }
 
