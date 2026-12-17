@@ -1133,6 +1133,7 @@ pub fn run() {
             taskbar::ownpins::load(app.handle());
 
             enable_autostart_once(app.handle());
+            startup::refresh(app.handle());
             build_tray(app)?;
             Ok(())
         })
