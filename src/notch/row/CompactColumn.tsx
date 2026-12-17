@@ -1,7 +1,7 @@
 // Translated from BrimDeck (Apache-2.0, github.com/MoFeng2223/BrimDeck), src/BrimDeck/MainWindow.CompactColumn.cs.
 import { useLayoutEffect, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { AlarmIcon, CheckCircle, Coffee, Pause, Play, Stop } from "../../ui/iconset";
+import { AlarmIcon, CheckCircle, Coffee, Pause, Play, Stop, X } from "../../ui/iconset";
 import { BATTERY_W } from "../../ui/glyphModel";
 import { BatteryGlyph } from "../../ui/glyphs";
 import { STATUS_ICON } from "./statusIcons";
@@ -30,7 +30,8 @@ import { useDiscordCall } from "../../features/discord/store";
 import { useGamingLive } from "../../features/system/gaming";
 import { usage } from "../../features/usage/store";
 import { Dots, dotsWidth, usePrivacyDots } from "../../features/privacy/PrivacyDots";
-import { awake } from "../../features/overview/store";
+import { awake, cancelPowerTimer, powerTimer } from "../../features/overview/store";
+import { POWER_RING, PowerTimerRing, usePowerWarning } from "../../features/overview/PowerNotice";
 import { COLUMN, columnWidth, fitLines, ringLines, stack } from "../column";
 import { useHeld } from "./CompactRow";
 import { NOTICE_BUTTON, NoticeButton, useNoticeHover } from "./NoticeButton";
@@ -72,7 +73,11 @@ function useNoticeLine(): Line | null {
   const rec = recording.use();
   const recRunning = rec.phase === "recording";
   useSecondTick(recRunning, rec.at);
-  const kind = topNotice({ recording: rec.phase !== "idle", timer: finished, ask: !!ask, saved: false, download: false, status: !!status, notice: !!pop, quota: false, track: false, calendar: false, reminder: due.length > 0, breaks: false, water: false, whatsnew: false });
+  const scheduledPower = powerTimer.use();
+  const powerWarning = usePowerWarning();
+  // Only the last seconds' countdown takes a line: the column has no room for a mark's text, and the ring already shows the time.
+  const powerFinal = !!scheduledPower && !!powerWarning?.final;
+  const kind = topNotice({ recording: rec.phase !== "idle", power: powerFinal, timer: finished, ask: !!ask, saved: false, download: false, status: !!status, notice: !!pop, quota: false, track: false, calendar: false, reminder: due.length > 0, breaks: false, water: false, whatsnew: false });
   const line = (id: string, draw: () => ReactNode): Line => ({ id, w: NOTICE_ICON, h: 20, draw });
   if (kind === "recording") {
     // Stacked: dot, time, pause or resume, stop. The width is the time's, measured with zeros so it only changes with a new digit.
@@ -96,6 +101,22 @@ function useNoticeLine(): Line | null {
       ),
     };
   }
+  if (kind === "power" && powerWarning)
+    return {
+      id: "notice-power",
+      w: NOTICE_BUTTON,
+      h: 2 * NOTICE_BUTTON + 4,
+      draw: () => (
+        <span className="flex flex-col items-center" style={{ gap: 4 }}>
+          <span className="tabular flex items-center justify-center text-footnote font-semibold text-red" style={{ width: NOTICE_BUTTON, height: NOTICE_BUTTON }} aria-live="assertive">
+            {powerWarning.seconds}
+          </span>
+          <NoticeButton label={t("Abbrechen")} onClick={cancelPowerTimer}>
+            <X size={12} weight="bold" />
+          </NoticeButton>
+        </span>
+      ),
+    };
   if (kind === "ask" && ask) return { id: `notice-ask-${ask.id}`, ...askColumn(ask) };
   if (kind === "timer")
     return line("notice-timer", () => (
@@ -193,6 +214,7 @@ export function CompactColumn({ parts, room, onSize }: { parts: boolean; room: n
   const readings = useReadings(closed, useGamingLive());
   const dots = usePrivacyDots();
   const awakeOn = !!awake.use();
+  const scheduledPower = powerTimer.use();
   const h12 = s.units.clock === "12";
 
   const fixed: Line[] = [];
@@ -217,6 +239,7 @@ export function CompactColumn({ parts, room, onSize }: { parts: boolean; room: n
     }
   }
   if (awakeOn) fixed.push({ id: "awake", w: 13, h: 13, draw: () => <Coffee size={13} weight="fill" className="text-label-2" aria-label={t("PC bleibt wach")} /> });
+  if (scheduledPower) fixed.push({ id: "powerTimer", w: POWER_RING, h: POWER_RING, draw: () => <PowerTimerRing timer={scheduledPower} /> });
   if (dots.length) fixed.push({ id: "privacy", w: dotsWidth(dots.length), h: 8, draw: () => <Dots dots={dots} /> });
 
   const width = columnWidth([notice?.w ?? 0, ...(parts ? [...fixed.map((l) => l.w), rings.length ? RING : 0] : [])], parts ? readingLines.map((l) => l.w) : []);

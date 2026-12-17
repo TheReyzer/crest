@@ -67,6 +67,7 @@ import { t } from "../i18n";
 import { timer, useSecondTick } from "../features/timer/store";
 import { dueTasks } from "../features/todos/store";
 import { asks, popping } from "../features/notices/store";
+import { powerWarning } from "../features/overview/store";
 import { activeTheme, forcedColors, refreshTheme, useClosedGlassInk, useClosedInk, useThemedAccent } from "../features/themes/store";
 import { useHue, useIconColors, type Hue } from "../features/themes/hues";
 import { HUE_PILL, plusInk } from "../features/themes/themes";
@@ -114,7 +115,8 @@ export function Notch() {
   const recordingOn = recording.use().phase !== "idle";
   // A crest-notify ask: a coding agent waits on the answer.
   const asking = asks.use().length > 0;
-  const urgent = timerFinished || tasksDue || recordingOn || asking;
+  const powerWarnOn = powerWarning.use() !== null;
+  const urgent = timerFinished || tasksDue || recordingOn || asking || powerWarnOn;
   const statusOn = statusAlert.use() !== null;
   const breakOn = breakShown.use() !== null;
   const pop = popping.use(), popped = pop !== null;
@@ -309,7 +311,7 @@ export function Notch() {
   // In dimmed focus mode only what cannot wait comes up, as a card that takes the pointer (setPassthrough below).
   // A break allowed over a fullscreen app (breaks/store.ts) draws in the hidden notch too: its store held it back otherwise.
   const breakOut = hiddenForFullscreen && breakOn;
-  const noticeTime = status !== "open" && (showRow || alert || (focus && !line && urgent && !hiddenForFullscreen) || (hiddenForFullscreen && statusOn) || breakOut);
+  const noticeTime = status !== "open" && (showRow || alert || (focus && !line && urgent && !hiddenForFullscreen) || (hiddenForFullscreen && (statusOn || powerWarnOn)) || breakOut);
   const showNotices = !side && noticeTime && !editing;
   // On the idle line or dimmed, only an urgent notice brings the column up: its icon alone, so the shape always has something to click.
   const showColumn = side && noticeTime && !editing;
