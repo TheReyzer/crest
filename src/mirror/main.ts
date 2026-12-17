@@ -25,13 +25,15 @@ function show(p: MirrorPicture) {
   doc.lang = p.lang;
   doc.dir = p.dir;
   if (p.images) images = p.images;
-  // Markup the notch window serialized from its own DOM (text and attributes come escaped), shown under the same CSP.
-  root.innerHTML = p.html;
-  bindImages();
+  // Build in memory and bind images before swapping the live DOM so covers never flash blank between frames.
+  const tpl = document.createElement("template");
+  tpl.innerHTML = p.html;
+  bindImages(tpl.content);
+  root.replaceChildren(tpl.content);
 }
 
-function bindImages() {
-  for (const img of root.querySelectorAll<HTMLImageElement>("img[data-mirror-img]")) {
+function bindImages(scope: ParentNode = root) {
+  for (const img of scope.querySelectorAll<HTMLImageElement>("img[data-mirror-img]")) {
     const src = images[Number(img.dataset.mirrorImg)];
     if (src) img.src = src;
   }

@@ -249,6 +249,7 @@ export function CompactColumn({ parts, room, onSize }: { parts: boolean; room: n
 
   return (
     <motion.div
+      data-mirror-content=""
       className="absolute top-1/2 left-1/2"
       style={{ width, height: length, marginLeft: -width / 2, marginTop: -length / 2 }}
       initial={{ opacity: 0 }}

@@ -19,6 +19,7 @@
 //! monitor its bar (taskbar/screens.rs). Once such changes have been quiet for `SCREENS_SETTLE` it compares the monitors with
 //! the ones before and tells each that came or went (`status://display`, the status alert).
 
+use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Mutex;
 use std::thread;
@@ -46,6 +47,8 @@ const IDLE: Duration = Duration::from_secs(1);
 const SCREENS_SETTLE: Duration = Duration::from_secs(2);
 /// Template of the mirror windows in tauri.conf.json (never created itself; each mirror is `mirror-<n>`).
 const TEMPLATE: &str = "mirror";
+/// Keep the arriving monitor's parked mirror behind the real notch for ~2 frames while WebView2 recomposites after crossing screens.
+const ARRIVE_HOLD: Duration = Duration::from_millis(40);
 
 /// The closed notch as the notch window draws it: its markup, the page's theme variables and the images it shows.
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -72,6 +75,10 @@ pub struct MirrorState {
     /// What the frontend was last told, for its start.
     cursor: Mutex<Option<String>>,
     wake: Mutex<Option<Sender<()>>>,
+    /// Monitor name to mirror window label, so `display_apply` can reveal the leaving screen's mirror before moving the notch.
+    windows: Mutex<HashMap<String, String>>,
+    /// Until this instant, keep the active monitor's already-visible mirror behind the moved notch while WebView2 recomposites.
+    hold_until: Mutex<Option<Instant>>,
 }
 
 #[tauri::command]
@@ -101,6 +108,26 @@ pub fn display_cursor_monitor(state: State<'_, MirrorState>) -> Option<String> {
 pub fn wake(app: &AppHandle) {
     if let Some(tx) = app.state::<MirrorState>().wake.lock().unwrap().as_ref() {
         let _ = tx.send(());
+    }
+}
+
+/// Reveals the mirror parked on `leaving` before the real notch moves off it, so that screen never blinks empty,
+/// and briefly holds the arriving screen's mirror behind the moved notch while WebView2 recomposites.
+pub fn cover_before_move(app: &AppHandle, leaving: &str) {
+    *app.state::<MirrorState>().hold_until.lock().unwrap() = Some(Instant::now() + ARRIVE_HOLD);
+    if display::user_hidden(app) {
+        return;
+    }
+    let label = app.state::<MirrorState>().windows.lock().unwrap().get(leaving).cloned();
+    let Some(window) = label.and_then(|l| app.get_webview_window(&l)) else { return };
+    let on = window.hwnd().map(|h| unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST) }.0 as isize).unwrap_or(0);
+    if app.state::<DisplayState>().mirror_block.lock().unwrap().contains(&on) {
+        return;
+    }
+    if !window.is_visible().unwrap_or(false) {
+        let _ = window.show();
+        display::stack(&window);
+        let _ = window.set_ignore_cursor_events(true);
     }
 }
 
@@ -136,6 +163,7 @@ struct Mirror {
 
 fn run(app: AppHandle, rx: Receiver<()>) {
     let mut mirrors: Vec<Mirror> = Vec::new();
+    let mut next_id: usize = 0;
     let mut dwell = Dwell::default();
     let mut over: Option<String> = None;
     let mut screens = String::new();
@@ -148,9 +176,35 @@ fn run(app: AppHandle, rx: Receiver<()>) {
     loop {
         let mode = app.state::<DisplayState>().config().mode;
         let active = mode == "follow" || mode == "all";
-        match rx.recv_timeout(if active { TICK } else { IDLE }) {
+        let hold_left = {
+            let mirror_state = app.state::<MirrorState>();
+            let mut hold = mirror_state.hold_until.lock().unwrap();
+            match *hold {
+                Some(until) if Instant::now() >= until => {
+                    *hold = None;
+                    dirty = true;
+                    None
+                }
+                Some(until) => Some(until.saturating_duration_since(Instant::now())),
+                None => None,
+            }
+        };
+        let wait = if dirty {
+            Duration::ZERO
+        } else {
+            let base = if active { TICK } else { IDLE };
+            hold_left.map_or(base, |d| d.min(base))
+        };
+        match rx.recv_timeout(wait) {
             Ok(()) => dirty = true,
-            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Timeout) => {
+                let mirror_state = app.state::<MirrorState>();
+                let mut hold = mirror_state.hold_until.lock().unwrap();
+                if hold.is_some_and(|until| Instant::now() >= until) {
+                    *hold = None;
+                    dirty = true;
+                }
+            }
             Err(RecvTimeoutError::Disconnected) => return,
         }
         while rx.try_recv().is_ok() {}
@@ -198,7 +252,7 @@ fn run(app: AppHandle, rx: Receiver<()>) {
             }
         }
         if std::mem::take(&mut dirty) {
-            sync(&app, &mut mirrors);
+            sync(&app, &mut mirrors, &mut next_id);
         }
 
         let told = match mode.as_str() {
@@ -227,52 +281,68 @@ fn run(app: AppHandle, rx: Receiver<()>) {
     }
 }
 
-/// Makes the mirror windows match the settings: one on every monitor but the notch's, placed, scaled and shown or hidden.
-fn sync(app: &AppHandle, mirrors: &mut Vec<Mirror>) {
+/// Makes the mirror windows match the settings: one parked per present monitor (when 2+ are present), with the notch's own monitor hidden.
+fn sync(app: &AppHandle, mirrors: &mut Vec<Mirror>, next_id: &mut usize) {
     let display = app.state::<DisplayState>();
     let config = display.config();
     let available = app.available_monitors().unwrap_or_default();
     let present: Vec<String> = available.iter().filter_map(|m| m.name().cloned()).collect();
     let primary = app.primary_monitor().ok().flatten().and_then(|m| m.name().cloned());
-    let spots: Vec<Spot> = if config.mode == "all" { mirrored(&config.spots, config.monitor.as_deref(), primary.as_deref(), &present) } else { Vec::new() };
-    while mirrors.len() > spots.len() {
-        if let Some(m) = mirrors.pop() {
+    let active = active_monitor(config.monitor.as_deref(), primary.as_deref(), &present);
+    let spots: Vec<Spot> = if config.mode == "all" { mirror_spots(&config.spots, &present) } else { Vec::new() };
+    mirrors.retain(|m| {
+        let keep = spots.iter().any(|s| s.monitor == m.monitor);
+        if !keep {
             let _ = m.window.destroy();
         }
-    }
+        keep
+    });
     let hidden = display::user_hidden(app);
     let blocked = display.mirror_block.lock().unwrap().clone();
-    for (i, spot) in spots.iter().enumerate() {
-        if i == mirrors.len() {
-            match create(app, &format!("{TEMPLATE}-{i}")) {
-                Ok(window) => mirrors.push(Mirror { window, monitor: String::new(), shown: false, zoom: 1.0 }),
+    for spot in &spots {
+        let idx = if let Some(pos) = mirrors.iter().position(|m| m.monitor == spot.monitor) {
+            pos
+        } else {
+            let label = format!("{TEMPLATE}-{}", *next_id);
+            *next_id += 1;
+            match create(app, &label) {
+                Ok(window) => {
+                    mirrors.push(Mirror { window, monitor: spot.monitor.clone(), shown: false, zoom: 1.0 });
+                    mirrors.len() - 1
+                }
                 Err(e) => {
                     eprintln!("mirror window: {e}");
-                    return;
+                    continue;
                 }
             }
-        }
-        let m = &mut mirrors[i];
+        };
+        let m = &mut mirrors[idx];
         if m.zoom != config.zoom {
             let _ = m.window.set_zoom(config.zoom);
             m.zoom = config.zoom;
         }
-        m.monitor = spot.monitor.clone();
         let _ = display::put(&m.window, Some(&spot.monitor), &config, spot.line, spot.y);
         let on = m.window.hwnd().map(|h| unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST) }.0 as isize).unwrap_or(0);
-        let show = !hidden && !blocked.contains(&on);
-        if show != m.shown {
-            m.shown = show;
-            if show {
-                let _ = m.window.show();
-                display::stack(&m.window);
-                // Only after show(): it fails on a window that was never shown. Clicks always go through; hover is read here.
-                let _ = m.window.set_ignore_cursor_events(true);
-            } else {
-                let _ = m.window.hide();
-            }
+        let is_active = active == Some(spot.monitor.as_str());
+        let show = !is_active && !hidden && !blocked.contains(&on);
+        let visible = m.window.is_visible().unwrap_or(m.shown);
+        let hold_until = *app.state::<MirrorState>().hold_until.lock().unwrap();
+        if hold_arriving_mirror(is_active, visible, Instant::now(), hold_until) {
+            m.shown = false;
+            continue;
+        }
+        m.shown = show;
+        if show && !visible {
+            let _ = m.window.show();
+            display::stack(&m.window);
+            // Only after show(): it fails on a window that was never shown. Clicks always go through; hover is read here.
+            let _ = m.window.set_ignore_cursor_events(true);
+        } else if !show && visible {
+            let _ = m.window.hide();
         }
     }
+    let map: HashMap<String, String> = mirrors.iter().map(|m| (m.monitor.clone(), m.window.label().to_string())).collect();
+    *app.state::<MirrorState>().windows.lock().unwrap() = map;
 }
 
 fn create(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
@@ -290,10 +360,20 @@ fn create(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
     Ok(window)
 }
 
-/// The monitors that get a mirror, in order: every present one with a spot, except the notch's (`placed`, else the primary).
-fn mirrored(spots: &[Spot], placed: Option<&str>, primary: Option<&str>, present: &[String]) -> Vec<Spot> {
-    let placed = placed.filter(|p| present.iter().any(|n| n == p)).or(primary);
-    spots.iter().filter(|s| Some(s.monitor.as_str()) != placed && present.contains(&s.monitor)).cloned().collect()
+/// True while an already-visible mirror on the active monitor should wait behind the moved notch before hiding.
+fn hold_arriving_mirror(is_active: bool, visible: bool, now: Instant, hold_until: Option<Instant>) -> bool {
+    is_active && visible && hold_until.is_some_and(|until| now < until)
+}
+
+/// The monitor currently holding the real notch (`placed` if present, else `primary`).
+fn active_monitor<'a>(placed: Option<&'a str>, primary: Option<&'a str>, present: &[String]) -> Option<&'a str> {
+    placed.filter(|p| present.iter().any(|n| n == p)).or(primary)
+}
+
+/// The present monitors that get a parked mirror window in "all" mode: all of them when at least two are present, none on a single screen.
+fn mirror_spots(spots: &[Spot], present: &[String]) -> Vec<Spot> {
+    let present_spots: Vec<Spot> = spots.iter().filter(|s| present.contains(&s.monitor)).cloned().collect();
+    if present_spots.len() <= 1 { Vec::new() } else { present_spots }
 }
 
 /// Is the pointer (physical px) over the closed notch's hit zone on this mirror?
@@ -469,19 +549,32 @@ mod tests {
     }
 
     #[test]
-    fn every_present_monitor_but_the_notchs_gets_a_mirror() {
+    fn arriving_mirror_stays_visible_until_hold_expires() {
+        let now = Instant::now();
+        let until = Some(now + ARRIVE_HOLD);
+        assert!(hold_arriving_mirror(true, true, now, until));
+        assert!(!hold_arriving_mirror(true, true, now + ARRIVE_HOLD, until));
+        assert!(!hold_arriving_mirror(false, true, now, until));
+        assert!(!hold_arriving_mirror(true, false, now, until));
+        assert!(!hold_arriving_mirror(true, true, now, None));
+    }
+
+    #[test]
+    fn every_present_monitor_gets_a_parked_mirror_when_several_are_connected() {
         let spots = [spot("A"), spot("B"), spot("C")];
         let present: Vec<String> = ["A", "B", "C"].map(String::from).to_vec();
         let names = |v: Vec<Spot>| v.into_iter().map(|s| s.monitor).collect::<Vec<_>>();
-        assert_eq!(names(mirrored(&spots, Some("B"), Some("A"), &present)), ["A", "C"]);
+        assert_eq!(names(mirror_spots(&spots, &present)), ["A", "B", "C"]);
+        assert_eq!(active_monitor(Some("B"), Some("A"), &present), Some("B"));
         // None = the primary.
-        assert_eq!(names(mirrored(&spots, None, Some("A"), &present)), ["B", "C"]);
-        // C unplugged: no mirror there; the notch's monitor unplugged: the notch is on the primary, which gets none.
+        assert_eq!(active_monitor(None, Some("A"), &present), Some("A"));
+        // C unplugged: only A and B remain; the notch's unplugged monitor falls back to primary.
         let two: Vec<String> = ["A", "B"].map(String::from).to_vec();
-        assert_eq!(names(mirrored(&spots, Some("C"), Some("A"), &two)), ["B"]);
-        // A new monitor without a spot yet waits for the frontend's.
-        assert_eq!(names(mirrored(&spots[..1], Some("B"), Some("A"), &present)), ["A"]);
-        assert!(mirrored(&[], Some("B"), Some("A"), &present).is_empty());
+        assert_eq!(names(mirror_spots(&spots, &two)), ["A", "B"]);
+        assert_eq!(active_monitor(Some("C"), Some("A"), &two), Some("A"));
+        // Single present monitor (or only one spot known yet): no mirrors needed.
+        assert!(mirror_spots(&spots[..1], &present).is_empty());
+        assert!(mirror_spots(&[], &present).is_empty());
     }
 
     #[test]

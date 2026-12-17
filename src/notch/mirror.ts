@@ -42,6 +42,7 @@ export function useMirror(root: RefObject<HTMLElement | null>, closed: boolean) 
     if (!el || !hit) return;
     let last = "";
     let sent: string[] | null = null;
+    let lastSize: { w: number; h: number } | null = null;
     // Cloning and serializing every tick creates a whole detached tree even when the row hasn't changed.
     // Coalesce mutations until the next tick, including animation frames and changes to the document's theme.
     let dirty = true;
@@ -56,11 +57,28 @@ export function useMirror(root: RefObject<HTMLElement | null>, closed: boolean) 
     const take = () => {
       if (!dirty) return;
       dirty = false;
+      const r = hit.getBoundingClientRect();
       // Removing the fading panel marks the tree dirty again.
-      if (el.querySelector("[data-open-panel]")) return;
+      if (el.querySelector("[data-open-panel]")) {
+        lastSize = { w: r.width, h: r.height };
+        return;
+      }
+      // Wait for a morphing hit zone to settle instead of freezing a mid-transition frame on other monitors.
+      if (lastSize !== null && (Math.abs(r.width - lastSize.w) > 0.5 || Math.abs(r.height - lastSize.h) > 0.5)) {
+        lastSize = { w: r.width, h: r.height };
+        dirty = true;
+        return;
+      }
+      lastSize = { w: r.width, h: r.height };
+      // CompactRow/CompactColumn mount at opacity 0; wait until they fade in so copies never freeze an empty black shape.
+      const content = el.querySelector<HTMLElement>("[data-mirror-content]");
+      if (content && Number.parseFloat(content.style?.opacity || "1") < 0.99) {
+        dirty = true;
+        return;
+      }
       const doc = document.documentElement, css = doc.style.cssText, theme = doc.dataset.theme ?? "", { lang, dir } = doc;
       const design = doc.dataset.design ?? "crest";
-      const r = hit.getBoundingClientRect(), rect = { x: r.x, y: r.y, w: r.width, h: r.height };
+      const rect = { x: r.x, y: r.y, w: r.width, h: r.height };
       const { html, images } = picture(el);
       const same = sent !== null && images.length === sent.length && images.every((src, i) => src === sent![i]);
       const key = `${theme}|${design}|${lang}|${dir}|${css}|${rect.x}|${rect.y}|${rect.w}|${rect.h}|${html}`;

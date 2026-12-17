@@ -304,13 +304,19 @@ pub fn display_monitors(window: WebviewWindow, state: State<'_, DisplayState>) -
 #[tauri::command]
 pub fn display_apply(mut config: Config, window: WebviewWindow, state: State<'_, DisplayState>, hit: State<'_, HitState>) {
     config.zoom = fit_zoom(config.zoom);
-    let (moved, zoomed, mirrored, behind) = {
+    let (moved, zoomed, mirrored, behind, leaving) = {
         let cur = state.config.lock().unwrap();
+        let leaving = if config.mode == "all" && cur.monitor != config.monitor {
+            cur.monitor.clone().or_else(|| window.primary_monitor().ok().flatten().and_then(|m| m.name().cloned()))
+        } else {
+            None
+        };
         (
             cur.monitor != config.monitor || cur.offset != config.offset || cur.y != config.y || cur.edge != config.edge || cur.line != config.line || cur.along != config.along,
             cur.zoom != config.zoom,
             cur.mode != config.mode || cur.spots != config.spots,
             cur.behind != config.behind,
+            leaving,
         )
     };
     let zoom = config.zoom;
@@ -323,8 +329,15 @@ pub fn display_apply(mut config: Config, window: WebviewWindow, state: State<'_,
         let _ = window.set_zoom(zoom);
         hit.set_zoom(zoom);
     }
+    if let Some(ref monitor) = leaving {
+        crate::mirror::cover_before_move(window.app_handle(), monitor);
+    }
     if moved || zoomed {
         let _ = place(&window, &state);
+        #[cfg(windows)]
+        if leaving.is_some() {
+            stack(&window);
+        }
     }
     if moved || zoomed || mirrored {
         crate::mirror::wake(window.app_handle());
@@ -837,7 +850,10 @@ pub(crate) fn put(window: &WebviewWindow, wanted: Option<&str>, c: &Config, line
         let monitor_px = (monitor.size().width as i32, monitor.size().height as i32);
         let at = Placement { edge, offset, y, line, keep: kept_along(along), scale: monitor.scale_factor() * zoom };
         let (x, top) = at.position(monitor_px, (size.width as i32, size.height as i32));
-        window.set_position(PhysicalPosition::new(monitor.position().x + x, monitor.position().y + top))?;
+        let target = PhysicalPosition::new(monitor.position().x + x, monitor.position().y + top);
+        if window.outer_position().ok() != Some(target) {
+            window.set_position(target)?;
+        }
     }
     Ok(())
 }
