@@ -32,7 +32,7 @@ import { closePanel, closesPanel, fileDrag, itemDrag, openPanel, panel, pinDrag,
 import { openRows } from "../quickMemory";
 import { dragThreshold, folderCols, opensInBar, sysPanel } from "../panelModel";
 import { folderKey, normalizeFolders, pinBefore } from "../folderModel";
-import { barShown, barWindows, groupIcons, setTaskbar } from "../store";
+import { barShown, barWindows, customAppIcons, groupIcons, setTaskbar } from "../store";
 import { splitApps } from "../fit";
 import { barStatus } from "../status";
 import { batteryGlyph, netGlyph, soundGlyph } from "../statusModel";
@@ -239,7 +239,12 @@ export function TaskbarWindow() {
   const perWindow = combine === "always" ? buttons : windowButtons(buttons);
   const icons = useIcons(buttons.flatMap((b) => (b.folder ? b.folder.apps.flatMap((a) => launchId(a) ?? []) : (launchId(b) ?? []))));
   const ownIcons = groupIcons.use();
-  const iconOf = (b: BarButton) => buttonIcon(b, icons, ownIcons);
+  const customIcons = customAppIcons.use();
+  const iconOf = (b: BarButton) => buttonIcon(b, icons, ownIcons, customIcons);
+  // PinDrop looks up dragged apps and folder minis by pin id, so overlay any custom icons on top of Start icons.
+  const dragIcons = Object.keys(customIcons).length
+    ? { ...icons, ...Object.fromEntries((pinned ?? []).flatMap((f) => { const c = customIcons[f.id.toLowerCase()]; return c ? [[f.id, c]] : []; })) }
+    : icons;
   const size = fitIcon(height, iconSize);
   // The mark sits in the middle of the room under the icon, on whole pixels.
   const markAt = Math.round(((height - size) / 2 - markThick(marks)) / 2);
@@ -727,7 +732,7 @@ export function TaskbarWindow() {
               onContextMenu={(e) => toggle({ kind: "folder", b }, e.currentTarget)}
             >
               <span className="relative flex">
-                <FolderIcon icons={inside.map((a) => icons[a.key])} size={appIcon} />
+                <FolderIcon icons={inside.map((a) => iconOf(a))} size={appIcon} />
                 <span id={`decor-${i}`} className="sr-only">
                   {inside.length === 1 ? t("Ordner, 1 App") : t("Ordner, {n} Apps", { n: inside.length })}
                 </span>
@@ -1009,7 +1014,7 @@ export function TaskbarWindow() {
   );
 
   /** A cell in the panel: an app's icon and mark, a folder's first four apps. */
-  const cellOf = (b: BarButton) => ({ b, icon: iconOf(b), mark: indicator(b, active, flashing), ...(b.folder && { minis: b.folder.apps.map((a) => icons[a.key]) }) });
+  const cellOf = (b: BarButton) => ({ b, icon: iconOf(b), mark: indicator(b, active, flashing), ...(b.folder && { minis: b.folder.apps.map((a) => iconOf(a)) }) });
   // In the middle of the 8 px under the cell's icon, as markAt is under the bar's.
   const cellMark = Math.round((8 - markThick(marks)) / 2);
 
@@ -1113,7 +1118,7 @@ export function TaskbarWindow() {
         </div>
         {/* In the bar's ink, so the ghost has the bar's colours, and so has the trash, over the bare desktop like the menus. */}
         <ItemDrop bar={bar} size={trayIcon(size)} gap={between} off={gap + height + MENU_GAP} />
-        <PinDrop bar={bar} size={appIcon} gap={between} icons={icons} />
+        <PinDrop bar={bar} size={appIcon} gap={between} icons={dragIcons} />
         <AnimatePresence>
           {/* Gone in the very commit the panel opens in, so its zone is cleared before the panel's box goes in, never after. */}
           {menu && !open && (

@@ -376,6 +376,63 @@ pub async fn launcher_add_file(window: WebviewWindow) -> Result<Option<serde_jso
     pinned.into_iter().next().map(Some).ok_or_else(|| "unknown".into())
 }
 
+const ICON_FILES: &[&str] = &["png", "ico", "jpg", "jpeg", "webp", "bmp", "gif", "exe", "lnk"];
+const ICON_MAX_PX: u32 = 96;
+const ICON_MAX_BYTES: u64 = 10 * 1024 * 1024;
+
+/// Decodes a custom app icon file (image, ICO, EXE or LNK) into a compact PNG data URL sized up to ICON_MAX_PX (#255).
+/// Inspects the file's bytes rather than its extension and rejects images over 8:1 aspect ratio before allocating pixels.
+pub(crate) fn load_custom_icon(path: &Path) -> Result<String, String> {
+    use image::{imageops::FilterType, DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if matches!(ext.as_str(), "exe" | "lnk") {
+        let p = path.to_string_lossy().into_owned();
+        return launcher::on_sta(move || launcher::icon_png(&p)).flatten().ok_or_else(|| "unreadable".into());
+    }
+    let meta = std::fs::metadata(path).map_err(|_| "unreadable")?;
+    if !meta.is_file() || meta.len() == 0 || meta.len() > ICON_MAX_BYTES {
+        return Err("unreadable".into());
+    }
+    let bytes = std::fs::read(path).map_err(|_| "unreadable")?;
+    if let Ok(format) = image::guess_format(&bytes) {
+        if let Ok(decoder) = ImageReader::with_format(std::io::Cursor::new(&bytes), format).into_decoder() {
+            let (width, height) = decoder.dimensions();
+            let side = width.min(height);
+            // Same guard as media.rs `shrink`: scaling an extreme strip would allocate gigabytes for a single row.
+            if side == 0 || width.max(height) / 8 > side {
+                return Err("unreadable".into());
+            }
+            Limits::default().reserve(decoder.total_bytes()).map_err(|_| "unreadable")?;
+            if let Ok(img) = DynamicImage::from_decoder(decoder) {
+                let resized = if width > ICON_MAX_PX || height > ICON_MAX_PX {
+                    img.resize(ICON_MAX_PX, ICON_MAX_PX, FilterType::Lanczos3)
+                } else {
+                    img
+                };
+                let mut png = Vec::new();
+                resized.write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png).map_err(|_| "unreadable")?;
+                return Ok(format!("data:image/png;base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, png)));
+            }
+        }
+    }
+    // Fallback for ICO files the image crate cannot decode directly.
+    if ext == "ico" {
+        let p = path.to_string_lossy().into_owned();
+        if let Some(url) = launcher::on_sta(move || launcher::icon_png(&p)).flatten() {
+            return Ok(url);
+        }
+    }
+    Err("unreadable".into())
+}
+
+/// Opens a file picker to select a custom icon for an app on the taskbar; None when cancelled (#255).
+#[tauri::command]
+pub async fn taskbar_pick_icon(window: WebviewWindow) -> Result<Option<String>, String> {
+    let Some(path) = crate::picker::pick(crate::picker::Pick::File { name: "Icon", exts: ICON_FILES, dir: None }, &window).await else { return Ok(None) };
+    let loaded = tauri::async_runtime::spawn_blocking(move || load_custom_icon(Path::new(&path))).await.map_err(|_| "failed")??;
+    Ok(Some(loaded))
+}
+
 /// Pins listed window `id`: its app's Start entry (or an own pin made of it before) if it has one, else the pin Rust makes of the
 /// window, saved. Errors: not-found, prevented, unknown.
 #[tauri::command]
@@ -616,5 +673,40 @@ mod tests {
         assert!(!in_folder(&folder.join(r"sub\Tool.lnk"), folder));
         assert!(!in_folder(&folder.join(r"..\Tool.lnk"), folder));
         assert!(!in_folder(&folder.join("Tool.exe"), folder));
+    }
+
+    #[test]
+    fn custom_icon_resizes_large_images_keeps_small_ones_and_rejects_corrupt_files() {
+        let dir = std::env::temp_dir().join(format!("crest-custom-icon-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let big = dir.join("big.png");
+        let small = dir.join("small.png");
+        let misnamed = dir.join("png-named.jpg");
+        let strip = dir.join("strip.png");
+        let bad = dir.join("bad.png");
+
+        image::RgbaImage::from_pixel(256, 128, image::Rgba([20, 120, 240, 255])).save(&big).unwrap();
+        let big_url = load_custom_icon(&big).unwrap();
+        let big_bytes = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, big_url.strip_prefix("data:image/png;base64,").unwrap()).unwrap();
+        let big_img = image::load_from_memory(&big_bytes).unwrap();
+        assert_eq!((big_img.width(), big_img.height()), (96, 48));
+
+        image::RgbaImage::from_pixel(32, 32, image::Rgba([240, 80, 40, 255])).save(&small).unwrap();
+        let small_url = load_custom_icon(&small).unwrap();
+        let small_bytes = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, small_url.strip_prefix("data:image/png;base64,").unwrap()).unwrap();
+        let small_img = image::load_from_memory(&small_bytes).unwrap();
+        assert_eq!((small_img.width(), small_img.height()), (32, 32));
+
+        // Format is sniffed from bytes, so a PNG named .jpg still loads cleanly.
+        std::fs::copy(&small, &misnamed).unwrap();
+        assert!(load_custom_icon(&misnamed).is_ok());
+
+        // Extreme aspect ratios (> 8:1) are rejected before pixel allocation or resizing.
+        image::RgbaImage::from_pixel(100, 10, image::Rgba([10, 10, 10, 255])).save(&strip).unwrap();
+        assert_eq!(load_custom_icon(&strip), Err("unreadable".into()));
+
+        std::fs::write(&bad, b"not a valid png").unwrap();
+        assert_eq!(load_custom_icon(&bad), Err("unreadable".into()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

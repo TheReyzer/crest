@@ -2526,5 +2526,12 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "解除安裝 Crest 前請先關閉此列。否則 Windows 工作列要到下次登入時才會回來；如果之後它會自動隱藏，請在 Windows 設定的「工作列」中關閉該選項",
  "Sprechende": "說話者",
 "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "在螢幕左右邊緣無法使用",
-"Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折疊樣式設為線條時不可見"
+"Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折疊樣式設為線條時不可見",
+"Symbol ändern …": "變更圖示 …",
+"Standard-Symbol wiederherstellen": "還原預設圖示",
+"Symbol konnte nicht geladen werden": "無法載入圖示",
+"Eigene App-Symbole": "自訂應用程式圖示",
+"1 App mit eigenem Symbol auf der Taskleiste": "工作列上有 1 個使用自訂圖示的應用程式",
+"{n} Apps mit eigenem Symbol auf der Taskleiste": "工作列上有 {n} 個使用自訂圖示的應用程式",
+"Alle zurücksetzen": "全部重設"
 }

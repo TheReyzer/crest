@@ -1618,6 +1618,8 @@ export const taskbar = {
   appVolume: (id: number, step: number): Promise<number | null> => (isNative ? invoke<number | null>("taskbar_app_volume", { id, step }) : Promise.resolve(null)),
   /** Icons of the groups without an entry, by group key (PNG data URL, null = none). */
   icons: (keys: string[]): Promise<Record<string, string | null>> => (isNative ? invoke("taskbar_icons", { keys }) : Promise.resolve({})),
+  /** Opens a file picker to choose a custom icon for a taskbar app (PNG data URL, null when cancelled, #255). */
+  pickIcon: (): Promise<string | null> => (isNative ? invoke<string | null>("taskbar_pick_icon") : Promise.resolve(null)),
   /** Those that Rust had kept from an earlier start, drew again a few seconds after it gave them and found changed; Rust sends them to every bar. */
   onIcons(handler: (icons: Record<string, string | null>) => void): () => void {
     if (!isNative) return () => {};

@@ -2527,5 +2527,12 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Desactiva la barra antes de desinstalar Crest. Si no, la barra de tareas de Windows solo vuelve en el próximo inicio de sesión, y si después se oculta sola, desactívalo en Configuración de Windows, en Barra de tareas",
  "Sprechende": "Quién habla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "No disponible en los bordes izquierdo y derecho de la pantalla",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea",
+ "Symbol ändern …": "Cambiar icono …",
+ "Standard-Symbol wiederherstellen": "Restablecer icono",
+ "Symbol konnte nicht geladen werden": "No se pudo cargar el icono",
+ "Eigene App-Symbole": "Iconos personalizados de apps",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 app con icono personalizado en la barra de tareas",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} apps con icono personalizado en la barra de tareas",
+ "Alle zurücksetzen": "Restablecer todo"
 }
