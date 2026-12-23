@@ -6,9 +6,9 @@ import { formatAgo, formatTime } from "../../lib/format";
 import { isNotchWindow } from "../../lib/windowKind";
 import { HeaderActions, HeaderButton } from "../../notch/header";
 import { navigate } from "../../notch/nav";
-import type { CalendarEvent } from "../../platform/services";
+import type { CalendarEvent, CalendarInfo } from "../../platform/services";
 import { settings } from "../../settings/store";
-import { Button, Empty, Skeleton, Switch } from "../../ui/controls";
+import { Button, Empty, Select, Skeleton, Switch } from "../../ui/controls";
 import { locale, t } from "../../i18n";
 import { activeTheme } from "../themes/store";
 import {
@@ -36,14 +36,14 @@ import {
   timeStringOf,
 } from "./model";
 import {
-  addLocalEvent,
   calendar,
+  createEvent,
+  deleteEvent,
   eventDraft,
   joinMeeting,
   localEvents,
   refreshCalendar,
-  removeLocalEvent,
-  updateLocalEvent,
+  updateEvent,
   useCalendarViewer,
   useLocalCalendarEvents,
   type EventDraft,
@@ -59,6 +59,8 @@ export const calendarError: Record<string, string> = {
   "no-key": "Link oder Passwort fehlt",
   "bad-url": "Adresse ungültig",
   auth: "Anmeldung abgelehnt",
+  "read-only": "Kalender ist schreibgeschützt",
+  conflict: "Termin wurde auf dem Server geändert, bitte aktualisieren",
   "not-found": "Kalender nicht gefunden",
   // reqwest reports a refused certificate as a failed connection too, so the text names both.
   offline: "Server nicht erreichbar oder Zertifikat ungültig",
@@ -100,12 +102,18 @@ export function CalendarView() {
 
   const from = (picked ? parseLocalDate(picked) : null) ?? startOfDay(now);
   const pick = (d: number) => setPicked(d === startOfDay(now) ? null : formatDateInput(d));
+  const merged = mergeCalendarEvents(data?.events ?? [], local);
+  const writable = isNotchWindow ? (data?.calendars ?? []).filter((c) => c.writable) : [];
+  const colors = new Map<string, string>([[LOCAL_CALENDAR_ID, LOCAL_CALENDAR_COLOR], ...(data?.calendars.map((c): [string, string] => [c.id, c.color]) ?? [])]);
+  const names = new Map<string, string>([[LOCAL_CALENDAR_ID, t("Lokal (Crest)")], ...(data?.calendars.map((c): [string, string] => [c.id, c.name]) ?? [])]);
+
   const openCreate = () => {
     // Do nothing while a form is already open so typed input is never discarded.
     if (draft) return;
     const slot = defaultTimeSlot(now);
     eventDraft.set({
       mode: "create",
+      clientUid: `crest-${crypto.randomUUID()}`,
       day: formatDateInput(from),
       title: "",
       location: "",
@@ -114,6 +122,7 @@ export function CalendarView() {
       startTime: slot.start,
       endTime: slot.end,
       allDay: false,
+      target: writable[0]?.id ?? LOCAL_CALENDAR_ID,
     });
   };
   const openEdit = (e: CalendarEvent) => {
@@ -125,7 +134,18 @@ export function CalendarView() {
     eventDraft.set({
       mode: "edit",
       eventId: e.id,
-      original: { start: e.start, end: e.end, allDay: e.allDay, days },
+      calendarId: e.calendar,
+      original: {
+        title: e.title,
+        location: e.location,
+        description: e.description,
+        color: e.color ?? "",
+        start: e.start,
+        end: e.end,
+        allDay: e.allDay,
+        days,
+        descriptionTruncated: e.descriptionTruncated,
+      },
       day: formatDateInput(day),
       title: e.title,
       location: e.location,
@@ -134,11 +154,9 @@ export function CalendarView() {
       startTime: e.allDay ? slot.start : timeStringOf(e.start),
       endTime: e.allDay ? slot.end : timeStringOf(e.end),
       allDay: e.allDay,
+      target: e.calendar,
     });
   };
-  const merged = mergeCalendarEvents(data?.events ?? [], local);
-  const colors = new Map<string, string>([[LOCAL_CALENDAR_ID, LOCAL_CALENDAR_COLOR], ...(data?.calendars.map((c): [string, string] => [c.id, c.color]) ?? [])]);
-  const names = new Map<string, string>([[LOCAL_CALENDAR_ID, t("Lokal (Crest)")], ...(data?.calendars.map((c): [string, string] => [c.id, c.name]) ?? [])]);
 
   const actions = (
     <HeaderActions>
@@ -170,7 +188,10 @@ export function CalendarView() {
           draft={draft}
           day={draftDay}
           onPickDay={pickDraftDay}
-          hasRemoteOrBar={!isNotchWindow || sources.length > 0}
+          writable={writable}
+          colors={colors}
+          names={names}
+          hasReadOnlyOrBar={!isNotchWindow || (sources.length > 0 && writable.length === 0)}
           onDone={() => {
             // The view may have opened again since the day was picked: the list goes to the event's.
             pick(draftDay);
@@ -264,6 +285,7 @@ export function CalendarView() {
                 const past = e.end <= now && !(e.end === e.start && e.start > now);
                 const link = past ? null : meetingLink(e);
                 const isLocal = e.calendar === LOCAL_CALENDAR_ID;
+                const canEdit = isLocal || (!!e.editable && isNotchWindow);
                 return (
                   // Two events of a feed without UIDs can share an id.
                   <div key={`${d.day}:${e.id}:${i}`} className="group flex items-center gap-2.5 py-[3px]" title={names.get(e.calendar)}>
@@ -278,7 +300,7 @@ export function CalendarView() {
                         <VideoCamera size={13} weight="fill" />
                       </button>
                     )}
-                    {isLocal && (
+                    {canEdit && (
                       <button
                         aria-label={t("Bearbeiten")}
                         title={t("Bearbeiten")}
@@ -306,13 +328,17 @@ function EventForm(p: {
   draft: EventDraft;
   day: number;
   onPickDay: (d: number) => void;
-  hasRemoteOrBar: boolean;
+  writable: CalendarInfo[];
+  colors: Map<string, string>;
+  names: Map<string, string>;
+  hasReadOnlyOrBar: boolean;
   onDone: () => void;
 }) {
   const { draft } = p;
   const isEdit = draft.mode === "edit" && !!draft.eventId;
   const dark = activeTheme.use().dark;
   const calendarToolOn = settings.use((s) => s.tools.some((tool) => tool.id === "calendar" && tool.enabled));
+  const noteReadOnly = draft.original?.descriptionTruncated === true;
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -328,7 +354,7 @@ function EventForm(p: {
   // Escape closes the form first and stops there before reaching window's notch-close listener.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("[data-notch-menu]")) return;
       e.stopPropagation();
       // The one that cancels an IME conversion (keyCode 229 in Safari) leaves the form open; read in the code, not tried on a Mac.
       if (e.isComposing || e.keyCode === 229) return;
@@ -341,31 +367,58 @@ function EventForm(p: {
 
   const times = buildEventTimes(draft.day, draft.startTime, draft.endTime, draft.allDay, draft.original);
   const valid = draft.title.trim().length > 0 && times !== null;
+  const effectiveTarget = isEdit
+    ? (draft.calendarId ?? LOCAL_CALENDAR_ID)
+    : draft.target === LOCAL_CALENDAR_ID || p.writable.some((c) => c.id === draft.target)
+      ? draft.target
+      : (p.writable[0]?.id ?? LOCAL_CALENDAR_ID);
+
+  const calOptions = [
+    ...p.writable.map((c) => ({ value: c.id, label: c.name || t("Kalender") })),
+    { value: LOCAL_CALENDAR_ID, label: t("Lokal (Crest)") },
+  ];
   const dateChip = new Date(p.day).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
-  const eventColor = draft.color || LOCAL_CALENDAR_COLOR;
+  const defaultCalColor = p.colors.get(effectiveTarget) || LOCAL_CALENDAR_COLOR;
+  const eventColor = draft.color || defaultCalColor;
 
   const onStartChange = (next: string) => {
     patch({ startTime: next, endTime: shiftEndTime(draft.startTime, draft.endTime, next) });
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!valid || !times || saving) return;
     setSaving(true);
     setErr(null);
     try {
-      const common = {
-        title: draft.title.trim(),
-        location: draft.location.trim(),
-        description: draft.note.trim(),
-        color: draft.color,
-      };
-      const payload = draft.allDay
-        ? { ...common, allDay: true as const, date: times.date, days: times.days }
-        : { ...common, allDay: false as const, start: times.start, end: times.end };
-      if (isEdit && draft.eventId) {
-        updateLocalEvent(draft.eventId, payload);
+      if (isEdit && draft.eventId && draft.original) {
+        await updateEvent({
+          eventId: draft.eventId,
+          calendarId: effectiveTarget,
+          original: draft.original,
+          title: draft.title.trim(),
+          location: draft.location.trim(),
+          description: noteReadOnly ? draft.original.description : draft.note.trim(),
+          color: draft.color,
+          start: times.start,
+          end: times.end,
+          date: times.date,
+          days: times.days,
+          allDay: draft.allDay,
+        });
       } else {
-        addLocalEvent(payload);
+        await createEvent({
+          calendarId: effectiveTarget,
+          title: draft.title.trim(),
+          location: draft.location.trim(),
+          description: draft.note.trim(),
+          color: draft.color,
+          start: times.start,
+          end: times.end,
+          date: times.date,
+          days: times.days,
+          allDay: draft.allDay,
+          clientUid: draft.clientUid,
+        });
       }
       p.onDone();
     } catch (e) {
@@ -375,9 +428,9 @@ function EventForm(p: {
   };
 
   // Enter that confirms an IME conversion (keyCode 229 in Safari) is not a save; read in the code, not tried on a Mac.
-  const onEnter = (e: React.KeyboardEvent) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229 && submit();
+  const onEnter = (e: React.KeyboardEvent) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229 && void submit();
 
-  const onRemove = () => {
+  const onRemove = async () => {
     if (!isEdit || !draft.eventId || saving) return;
     if (!confirmDelete) {
       setConfirmDelete(true);
@@ -387,7 +440,7 @@ function EventForm(p: {
     setConfirmDelete(false);
     setErr(null);
     try {
-      removeLocalEvent(draft.eventId);
+      await deleteEvent({ eventId: draft.eventId, calendarId: effectiveTarget });
       p.onDone();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -432,7 +485,7 @@ function EventForm(p: {
               type="button"
               aria-label={t("Farbe")}
               title={t("Farbe")}
-              onClick={() => patch({ color: cycleEventColor(draft.color || LOCAL_CALENDAR_COLOR) })}
+              onClick={() => patch({ color: cycleEventColor(draft.color || defaultCalColor) })}
               className="pressable -ms-1 flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-fill-2"
             >
               <span className="size-2.5 rounded-full ring-1 ring-white/20" style={{ background: eventColor }} />
@@ -497,30 +550,41 @@ function EventForm(p: {
 
           <div className="flex items-start gap-2 border-t border-separator px-2.5 py-1.5">
             <TextAlignLeft size={13} weight="bold" className="mt-0.5 shrink-0 text-label-3" />
-            <textarea
-              rows={2}
-              value={draft.note}
-              onChange={(e) => patch({ note: e.target.value })}
-              placeholder={t("Notiz (optional)")}
-              maxLength={4000}
-              className="min-w-0 flex-1 resize-none bg-transparent text-footnote text-label outline-none placeholder:text-label-4 [scrollbar-width:none]"
-            />
+            <div className="min-w-0 flex-1">
+              <textarea
+                rows={2}
+                value={draft.note}
+                readOnly={noteReadOnly}
+                onChange={(e) => !noteReadOnly && patch({ note: e.target.value })}
+                placeholder={t("Notiz (optional)")}
+                maxLength={4000}
+                className={`w-full resize-none bg-transparent text-footnote outline-none placeholder:text-label-4 [scrollbar-width:none] ${noteReadOnly ? "text-label-3" : "text-label"}`}
+              />
+              {noteReadOnly && <p className="text-caption text-label-4">{t("Notiz ist zu lang und nur lesbar")}</p>}
+            </div>
           </div>
         </div>
+
+        {!isEdit && p.writable.length > 0 ? (
+          <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
+            <span className="text-caption text-label-3">{t("Kalender")}</span>
+            <Select value={effectiveTarget} options={calOptions} onChange={(target) => patch({ target })} width="w-44" />
+          </div>
+        ) : !isEdit && p.hasReadOnlyOrBar ? (
+          <p className="shrink-0 px-0.5 text-caption text-label-3">{t("Neue Termine bleiben lokal in Crest")}</p>
+        ) : isEdit ? (
+          <div className="flex shrink-0 items-center gap-1.5 px-0.5 text-caption text-label-3">
+            <span className="size-1.5 shrink-0 rounded-full" style={{ background: defaultCalColor }} />
+            <span className="truncate">{p.names.get(effectiveTarget) || t("Kalender")}</span>
+          </div>
+        ) : null}
       </div>
 
-      {err ? (
+      {err && (
         <p className="shrink-0 px-0.5 text-caption text-orange">
           {t(calendarError[err] ?? "Speichern fehlgeschlagen")}
         </p>
-      ) : !isEdit && p.hasRemoteOrBar ? (
-        <p className="shrink-0 px-0.5 text-caption text-label-3">{t("Neue Termine bleiben lokal in Crest")}</p>
-      ) : isEdit ? (
-        <div className="flex shrink-0 items-center gap-1.5 px-0.5 text-caption text-label-3">
-          <span className="size-1.5 shrink-0 rounded-full" style={{ background: LOCAL_CALENDAR_COLOR }} />
-          <span className="truncate">{t("Lokal (Crest)")}</span>
-        </div>
-      ) : null}
+      )}
 
       {!err && !calendarToolOn && (
         <p className="shrink-0 px-0.5 text-caption text-label-3">{t("Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.")}</p>
@@ -533,7 +597,7 @@ function EventForm(p: {
               type="button"
               disabled={saving}
               // The second press of a double-click confirms nothing.
-              onClick={(e) => e.detail < 2 && onRemove()}
+              onClick={(e) => e.detail < 2 && void onRemove()}
               aria-label={confirmDelete ? undefined : t("Entfernen")}
               title={t("Entfernen")}
               className={`pressable flex items-center gap-1 rounded-full px-2 py-1 text-caption font-medium text-red disabled:opacity-40 ${
@@ -548,7 +612,7 @@ function EventForm(p: {
         <div className="flex items-center gap-1.5">
           {/* At Compact the question takes Cancel's room; it goes by itself after four seconds, and Save stays where it was. */}
           {!confirmDelete && <Button onClick={p.onDone} disabled={saving}>{t("Abbrechen")}</Button>}
-          <Button primary disabled={!valid || saving} onClick={submit}>
+          <Button primary disabled={!valid || saving} onClick={() => void submit()}>
             {saving ? t("Speichern …") : isEdit ? t("Speichern") : t("Erstellen")}
           </Button>
         </div>

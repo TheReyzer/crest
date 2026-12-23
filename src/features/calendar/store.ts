@@ -3,10 +3,21 @@ import { askNotch } from "../../lib/tauriTransport";
 import { isNotchWindow } from "../../lib/windowKind";
 import { createStore } from "../../lib/store";
 import { barParts } from "../../notch/row/visibility";
-import { fetchCalendar, openMeetingLink, type CalendarData, type CalendarEvent } from "../../platform/services";
+import {
+  createCalendarEvent,
+  deleteCalendarEvent,
+  fetchCalendar,
+  openMeetingLink,
+  updateCalendarEvent,
+  type CalendarData,
+  type CalendarEvent,
+  type CalendarWhenPatch,
+} from "../../platform/services";
 import { settings } from "../../settings/store";
 import {
+  LOCAL_CALENDAR_ID,
   MAX_LOCAL_EVENTS,
+  diffEventPatch,
   dueEvent,
   fetchedSpan,
   materializeLocalEvent,
@@ -16,6 +27,7 @@ import {
   nextEvent,
   normalizeStoredLocalEvents,
   noticeKey,
+  type EventSnapshot,
   type StoredLocalEvent,
 } from "./model";
 
@@ -40,7 +52,11 @@ export function useLocalCalendarEvents(): CalendarEvent[] {
 export interface EventDraft {
   mode: "create" | "edit";
   eventId?: string;
-  original?: { start: number; end: number; allDay: boolean; days?: number } | null;
+  calendarId?: string;
+  /** Original event snapshot for diff-only remote updates and preserving multi-day spans / truncated notes. */
+  original?: (EventSnapshot & { days?: number }) | null;
+  /** Stable per-draft UID reused across CalDAV retries so a timeout never duplicates an event. */
+  clientUid?: string;
   /** The civil date (`YYYY-MM-DD`): a draft kept while the PC's time zone changes stays on its day. */
   day: string;
   title: string;
@@ -50,6 +66,7 @@ export interface EventDraft {
   startTime: string;
   endTime: string;
   allDay: boolean;
+  target: string;
 }
 export const eventDraft = createStore<EventDraft | null>(null);
 
@@ -159,6 +176,132 @@ export function updateLocalEvent(id: string, input: LocalEventInput): CalendarEv
 /** Removes a local event by id. */
 export function removeLocalEvent(id: string) {
   persistLocalEvents(localEvents.get().filter((e) => e.id !== id));
+}
+
+/** Creates an event locally in Crest (`calendarId === "local"`) or on a connected writable CalDAV calendar. */
+export async function createEvent(input: {
+  calendarId: string;
+  title: string;
+  location: string;
+  description: string;
+  color?: string;
+  start: number;
+  end: number;
+  date: string;
+  days: number;
+  allDay: boolean;
+  clientUid?: string;
+}): Promise<CalendarEvent> {
+  if (input.calendarId === LOCAL_CALENDAR_ID) {
+    const localPayload: LocalEventInput = input.allDay
+      ? { title: input.title, location: input.location, description: input.description, color: input.color, allDay: true, date: input.date, days: input.days }
+      : { title: input.title, location: input.location, description: input.description, color: input.color, allDay: false, start: input.start, end: input.end };
+    return addLocalEvent(localPayload);
+  }
+  const cal = calendar.get().data?.calendars.find((c) => c.id === input.calendarId);
+  const src = cal && settings.get().calendar.sources.find((s) => s.id === cal.source);
+  if (!cal || !src || src.kind !== "caldav") {
+    throw "not-found";
+  }
+  if (!cal.writable) {
+    throw "read-only";
+  }
+  const created = await createCalendarEvent({
+    source: { id: src.id, kind: src.kind, url: src.url, user: src.user, name: src.name, color: src.color },
+    calendarId: cal.id,
+    title: input.title.trim(),
+    location: input.location.trim(),
+    description: input.description.trim(),
+    color: input.color || "",
+    start: input.start,
+    end: input.end,
+    allDay: input.allDay,
+    clientUid: input.clientUid,
+  });
+  calendar.set((cur) => {
+    if (!cur.data) return cur;
+    return { ...cur, data: { ...cur.data, events: mergeCalendarEvents(cur.data.events, [created]) } };
+  });
+  void refreshCalendar(true);
+  return created;
+}
+
+/** Updates an existing event locally or sends only changed fields to its connected CalDAV calendar. */
+export async function updateEvent(input: {
+  eventId: string;
+  calendarId: string;
+  original: EventSnapshot;
+  title: string;
+  location: string;
+  description: string;
+  color?: string;
+  start: number;
+  end: number;
+  date: string;
+  days: number;
+  allDay: boolean;
+}): Promise<CalendarEvent> {
+  const next: EventSnapshot = {
+    title: input.title.trim(),
+    location: input.location.trim(),
+    description: input.original.descriptionTruncated ? input.original.description : input.description.trim(),
+    color: input.color || "",
+    start: input.start,
+    end: input.end,
+    allDay: input.allDay,
+  };
+  if (input.calendarId === LOCAL_CALENDAR_ID) {
+    const localPayload: LocalEventInput = input.allDay
+      ? { title: next.title, location: next.location, description: next.description, color: next.color, allDay: true, date: input.date, days: input.days }
+      : { title: next.title, location: next.location, description: next.description, color: next.color, allDay: false, start: next.start, end: next.end };
+    return updateLocalEvent(input.eventId, localPayload);
+  }
+  const cal = calendar.get().data?.calendars.find((c) => c.id === input.calendarId);
+  const src = cal && settings.get().calendar.sources.find((s) => s.id === cal.source);
+  if (!cal || !src || src.kind !== "caldav") {
+    throw "not-found";
+  }
+  const patch = diffEventPatch(input.original, next);
+  const when: CalendarWhenPatch | undefined = patch.when;
+  const updated = await updateCalendarEvent({
+    source: { id: src.id, kind: src.kind, url: src.url, user: src.user, name: src.name, color: src.color },
+    calendarId: cal.id,
+    eventId: input.eventId,
+    title: patch.title,
+    location: patch.location,
+    description: patch.description,
+    color: patch.color,
+    when,
+  });
+  calendar.set((cur) => {
+    if (!cur.data) return cur;
+    const rest = cur.data.events.filter((e) => e.id !== input.eventId && e.id !== updated.id);
+    return { ...cur, data: { ...cur.data, events: mergeCalendarEvents(rest, [updated]) } };
+  });
+  void refreshCalendar(true);
+  return updated;
+}
+
+/** Deletes an event locally (`calendarId === "local"`) or from its connected CalDAV calendar. */
+export async function deleteEvent(input: { eventId: string; calendarId: string }): Promise<void> {
+  if (input.calendarId === LOCAL_CALENDAR_ID) {
+    removeLocalEvent(input.eventId);
+    return;
+  }
+  const cal = calendar.get().data?.calendars.find((c) => c.id === input.calendarId);
+  const src = cal && settings.get().calendar.sources.find((s) => s.id === cal.source);
+  if (!cal || !src || src.kind !== "caldav") {
+    throw "not-found";
+  }
+  await deleteCalendarEvent({
+    source: { id: src.id, kind: src.kind, url: src.url, user: src.user, name: src.name, color: src.color },
+    eventId: input.eventId,
+  });
+  calendar.set((cur) => {
+    if (!cur.data) return cur;
+    return { ...cur, data: { ...cur.data, events: cur.data.events.filter((e) => e.id !== input.eventId) } };
+  });
+  void refreshCalendar(true);
 }
 
 /** Hides the notice for this event occurrence (keyed by id + start time so a moved event notifies at its new time). */

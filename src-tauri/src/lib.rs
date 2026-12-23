@@ -971,6 +971,9 @@ pub fn run() {
             leetcode::leetcode_open_profile,
             calendar::calendar_fetch,
             calendar::calendar_open_link,
+            calendar::calendar_create_event,
+            calendar::calendar_update_event,
+            calendar::calendar_delete_event,
             lyrics::lyrics_fetch,
             romanize::lyrics_romanize,
             romanize::lyrics_dict_status,
@@ -1704,7 +1707,8 @@ mod tests {
         // The rain map in a bar's Weather reads its own tiles; the settings window shows no map.
         assert!(ok("taskbar", "map_tile") && ok("taskbar-1", "map_tile") && ok("notch", "map_tile"));
         assert!(["stripe_sales", "stripe_plans", "cloudflare_zones", "cloudflare_zone_stats", "cloudflare_workers"].iter().all(|c| !ok("taskbar", c) && !ok("taskbar-1", c) && ok("notch", c)));
-        assert!(!ok("taskbar", "calendar_fetch") && !ok("taskbar", "discord_state"));
+        assert!(!ok("taskbar", "calendar_fetch") && !ok("taskbar", "calendar_create_event") && !ok("taskbar", "calendar_update_event") && !ok("taskbar", "calendar_delete_event") && !ok("taskbar", "discord_state"));
+        assert!(ok("notch", "calendar_create_event") && ok("notch", "calendar_update_event") && ok("notch", "calendar_delete_event"));
         // Usage's renew runs in the notch's terminal: the bar never starts or types into a shell.
         assert!(!ok("taskbar", "terminal_info") && !ok("taskbar", "terminal_start") && !ok("taskbar", "terminal_write") && !ok("taskbar", "terminal_kill"));
         // A click on a row of the bar's Notices opens its app or copies its code. Deleting one or all asks the notch (taskbar_ask),

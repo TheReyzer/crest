@@ -495,3 +495,42 @@ export function shiftEndTime(prevStart: string, prevEnd: string, nextStart: stri
   return joinTimeParts(Math.floor(target / 60), target % 60);
 }
 
+export interface EventSnapshot {
+  title: string;
+  location: string;
+  description: string;
+  color: string;
+  start: number;
+  end: number;
+  allDay: boolean;
+  descriptionTruncated?: boolean;
+}
+
+export interface EventDiffPatch {
+  title?: string;
+  location?: string;
+  description?: string;
+  color?: string;
+  when?: { start: number; end: number; allDay: boolean };
+}
+
+/**
+ * Computes a minimal patch with only the fields that actually changed compared to `before`.
+ * Never includes `description` when the server's text was truncated at 4000 characters.
+ */
+export function diffEventPatch(before: EventSnapshot, next: EventSnapshot): EventDiffPatch {
+  const patch: EventDiffPatch = {};
+  if (next.title !== before.title) patch.title = next.title;
+  if (next.location !== before.location) patch.location = next.location;
+  if (!before.descriptionTruncated && next.description !== before.description) patch.description = next.description;
+  if ((next.color || "") !== (before.color || "")) patch.color = next.color || "";
+  if (next.start !== before.start || next.end !== before.end || next.allDay !== before.allDay) {
+    patch.when = {
+      start: next.start,
+      end: next.end,
+      allDay: next.allDay,
+    };
+  }
+  return patch;
+}
+

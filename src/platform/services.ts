@@ -1918,6 +1918,43 @@ export interface CalendarInfo {
   source: string;
   name: string;
   color: string;
+  writable?: boolean;
+}
+
+export interface CalendarCreateInput {
+  source: CalendarSourceIn;
+  calendarId: string;
+  title: string;
+  location: string;
+  description: string;
+  color?: string;
+  start: number;
+  end: number;
+  allDay: boolean;
+  /** Stable per-draft UID reused across CalDAV retries so a timeout never duplicates an event. */
+  clientUid?: string;
+}
+
+export interface CalendarWhenPatch {
+  start: number;
+  end: number;
+  allDay: boolean;
+}
+
+export interface CalendarUpdateInput {
+  source: CalendarSourceIn;
+  calendarId: string;
+  eventId: string;
+  title?: string;
+  location?: string;
+  description?: string;
+  color?: string;
+  when?: CalendarWhenPatch;
+}
+
+export interface CalendarDeleteInput {
+  source: CalendarSourceIn;
+  eventId: string;
 }
 
 export interface CalendarEvent {
@@ -1934,6 +1971,10 @@ export interface CalendarEvent {
   allDay: boolean;
   /** Optional per-event `#rrggbb` colour; empty or omitted uses the calendar's colour. */
   color?: string;
+  /** True when Crest can edit this event back to its calendar. */
+  editable?: boolean;
+  /** True when the server's description exceeded 4000 characters and was cut; kept read-only so edits never wipe it. */
+  descriptionTruncated?: boolean;
 }
 
 export interface CalendarData {
@@ -1981,6 +2022,48 @@ export function fetchCalendar(sources: CalendarSourceIn[], force: boolean): Prom
       })
     : [];
   return new Promise((r) => setTimeout(() => r({ calendars, events, sources: sources.map((s) => ({ id: s.id, error: null, fetchedAt: Date.now() })), fetchedAt: Date.now() }), 300));
+}
+
+/** Creates an event on a connected writable CalDAV calendar (notch window only). */
+export function createCalendarEvent(input: CalendarCreateInput): Promise<CalendarEvent> {
+  if (isNative) return invoke<CalendarEvent>("calendar_create_event", { input });
+  return Promise.resolve({
+    id: `demo:${Date.now()}`,
+    calendar: input.calendarId,
+    title: input.title,
+    location: input.location,
+    url: "",
+    description: input.description,
+    start: input.start,
+    end: input.end,
+    allDay: input.allDay,
+    color: input.color || "",
+    editable: true,
+  });
+}
+
+/** Edits only changed fields of an existing event on a connected CalDAV calendar (notch window only). */
+export function updateCalendarEvent(input: CalendarUpdateInput): Promise<CalendarEvent> {
+  if (isNative) return invoke<CalendarEvent>("calendar_update_event", { input });
+  return Promise.resolve({
+    id: input.eventId,
+    calendar: input.calendarId,
+    title: input.title ?? "",
+    location: input.location ?? "",
+    url: "",
+    description: input.description ?? "",
+    start: input.when?.start ?? Date.now(),
+    end: input.when?.end ?? Date.now(),
+    allDay: input.when?.allDay ?? false,
+    color: input.color ?? "",
+    editable: true,
+  });
+}
+
+/** Deletes an existing event from a connected CalDAV calendar (notch window only). */
+export function deleteCalendarEvent(input: CalendarDeleteInput): Promise<void> {
+  if (isNative) return invoke<void>("calendar_delete_event", { input });
+  return Promise.resolve();
 }
 
 /**

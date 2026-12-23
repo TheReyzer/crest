@@ -11,6 +11,7 @@ import {
   cycleEventColor,
   dayLabel,
   defaultTimeSlot,
+  diffEventPatch,
   dueEvent,
   eventsOn,
   fetchedSpan,
@@ -425,4 +426,26 @@ test("a moved local event gets a fresh notice after its previous time was dismis
   assert.equal(dueEvent([first], at(10, 9, 55), 10, dismissed), null);
   const moved = ev("local:1", at(10, 15, 0), at(10, 16, 0));
   assert.equal(dueEvent([moved], at(10, 14, 55), 10, dismissed)?.id, "local:1");
+});
+
+test("diffEventPatch sends only changed fields, protects truncated descriptions and tracks all-day switches", () => {
+  const base = {
+    title: "Standup",
+    location: "Room 1",
+    description: "Long truncated text",
+    color: "#419cff",
+    start: at(10, 10, 0),
+    end: at(10, 10, 30),
+    allDay: false,
+    descriptionTruncated: true,
+  };
+  // Renaming sends only title, never times or truncated description.
+  assert.deepEqual(diffEventPatch(base, { ...base, title: "Daily Standup", description: "ignored edit" }), {
+    title: "Daily Standup",
+  });
+  // Switching timed -> all-day emits the updated `when` patch only.
+  const toggled = diffEventPatch(base, { ...base, start: at(10, 0, 0), end: at(11, 0, 0), allDay: true });
+  assert.deepEqual(toggled, {
+    when: { start: at(10, 0, 0), end: at(11, 0, 0), allDay: true },
+  });
 });

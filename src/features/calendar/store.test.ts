@@ -19,6 +19,9 @@ registerHooks({
 export const createStore = <T>(initial: T) => makeStore(initial, null);
 export const isNotchWindow = true;
 export const askNotch = () => {}, openMeetingLink = () => Promise.resolve();
+export const createCalendarEvent = async () => { throw "not-found"; };
+export const updateCalendarEvent = async () => { throw "not-found"; };
+export const deleteCalendarEvent = async () => { throw "not-found"; };
 export const useEffect = (effect: () => void) => effect(), useMemo = <T>(make: () => T) => make();
 export const barParts = makeStore<string[]>([], null);
 export const settings = makeStore(

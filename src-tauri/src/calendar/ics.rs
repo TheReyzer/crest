@@ -342,6 +342,70 @@ pub struct Event {
     pub start: i64,
     pub end: i64,
     pub all_day: bool,
+    /// Optional per-event `#rrggbb` colour (RFC 7986 COLOR). Empty uses the calendar's colour.
+    #[serde(default)]
+    pub color: String,
+    /// True when Crest can edit this event back to its server (single writable CalDAV event).
+    #[serde(default)]
+    pub editable: bool,
+    /// True when the server's description exceeded 4000 characters and was cut; editors keep it read-only so renaming never wipes it.
+    #[serde(default)]
+    pub description_truncated: bool,
+}
+
+/// RFC 7986 CSS3 colour names that Crest writes for CalDAV `COLOR` and maps back to `#rrggbb` on read.
+const CSS_COLORS: &[(&str, &str)] = &[
+    ("dodgerblue", "#419cff"),
+    ("mediumseagreen", "#30d158"),
+    ("orange", "#ff9f0a"),
+    ("crimson", "#ff453a"),
+    ("mediumorchid", "#bf5af2"),
+    ("gold", "#ffd60a"),
+    ("deepskyblue", "#64d2ff"),
+    ("deeppink", "#ff375f"),
+    ("red", "#ff3b30"),
+    ("green", "#34c759"),
+    ("blue", "#007aff"),
+    ("yellow", "#ffcc00"),
+    ("purple", "#af52de"),
+    ("pink", "#ff2d55"),
+    ("teal", "#30b0c7"),
+    ("indigo", "#5856d6"),
+    ("gray", "#8e8e93"),
+    ("grey", "#8e8e93"),
+];
+
+/// Parses either a `#rrggbb`/`#rrggbbaa`/`#rgb` hex value or an RFC 7986 CSS3 named colour into `#rrggbb`.
+pub fn parse_color(v: &str) -> Option<String> {
+    if let Some(hex) = hex_color(v) {
+        return Some(hex);
+    }
+    let name = v.trim().to_ascii_lowercase();
+    CSS_COLORS.iter().find(|(n, _)| *n == name).map(|(_, h)| (*h).to_string())
+}
+
+/// Maps a `#rrggbb` hex colour to an RFC 7986 CSS3 named colour (closest match in RGB space for non-palette colours).
+pub fn css_color_name(hex: &str) -> Option<&'static str> {
+    let norm = hex_color(hex)?;
+    if let Some((name, _)) = CSS_COLORS.iter().find(|(_, h)| *h == norm) {
+        return Some(*name);
+    }
+    let rgb = |h: &str| -> Option<(i32, i32, i32)> {
+        let s = h.strip_prefix('#')?;
+        Some((
+            i32::from_str_radix(&s[0..2], 16).ok()?,
+            i32::from_str_radix(&s[2..4], 16).ok()?,
+            i32::from_str_radix(&s[4..6], 16).ok()?,
+        ))
+    };
+    let (r, g, b) = rgb(&norm)?;
+    CSS_COLORS
+        .iter()
+        .min_by_key(|(_, h)| {
+            let (cr, cg, cb) = rgb(h).unwrap_or((0, 0, 0));
+            (r - cr).pow(2) + (g - cg).pow(2) + (b - cb).pow(2)
+        })
+        .map(|(name, _)| *name)
 }
 
 /// What the file says about itself (X-WR-CALNAME, X-APPLE-CALENDAR-COLOR or COLOR).
@@ -379,7 +443,7 @@ pub fn events(texts: &[&str], calendar: &str, from: Timestamp, to: Timestamp, lo
             meta.name = cal.text("X-WR-CALNAME");
         }
         if meta.color.is_empty() {
-            meta.color = cal.prop("X-APPLE-CALENDAR-COLOR").or(cal.prop("COLOR")).and_then(|p| hex_color(&p.value)).unwrap_or_default();
+            meta.color = cal.prop("X-APPLE-CALENDAR-COLOR").or(cal.prop("COLOR")).and_then(|p| parse_color(&p.value)).unwrap_or_default();
         }
         let custom: HashMap<String, TimeZone> = cal
             .comps
@@ -457,7 +521,8 @@ fn series(e: &Comp, ctx: &Ctx, calendar: &str, from: Timestamp, to: Timestamp, m
     let (title, location) = (capped(e.text("SUMMARY"), MAX_TITLE), capped(e.text("LOCATION"), MAX_LOCATION));
     // URL is a URI value, not text: no escapes to undo.
     let url = capped(e.prop("URL").map(|p| p.value.trim().to_string()).unwrap_or_default(), MAX_URL);
-    let description = capped(e.text("DESCRIPTION"), MAX_DESCRIPTION);
+    let (description, description_truncated) = capped_flag(e.text("DESCRIPTION"), MAX_DESCRIPTION);
+    let color = e.prop("COLOR").and_then(|p| parse_color(&p.value)).unwrap_or_default();
     starts.sort();
     starts.dedup();
     // RDATE values are not bounded by recur::expand: a series stops at MAX_OCCURRENCES instances like a rule does,
@@ -493,17 +558,26 @@ fn series(e: &Comp, ctx: &Ctx, calendar: &str, from: Timestamp, to: Timestamp, m
             start: s.as_millisecond(),
             end: end_ts.as_millisecond(),
             all_day: start.all_day,
+            color: color.clone(),
+            editable: false,
+            description_truncated,
         });
         kept += 1;
     }
 }
 
 /// At most `max` characters.
-fn capped(mut s: String, max: usize) -> String {
+fn capped(s: String, max: usize) -> String {
+    capped_flag(s, max).0
+}
+
+/// At most `max` characters, plus true when the input was cut.
+pub fn capped_flag(mut s: String, max: usize) -> (String, bool) {
     if let Some((i, _)) = s.char_indices().nth(max) {
         s.truncate(i);
+        return (s, true);
     }
-    s
+    (s, false)
 }
 
 #[cfg(test)]

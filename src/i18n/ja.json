@@ -2589,5 +2589,8 @@
  "Verschlüsselte Dateien anderer Apps werden nicht unterstützt": "他のアプリの暗号化ファイルには対応していません",
  "Zu viele Einträge in der Datei": "ファイル内の項目が多すぎます",
  "{n} nicht importiert (nicht unterstützt oder ungültig)": "{n} 件はインポートされませんでした（非対応または無効）",
- "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "インポートされるのは、名前、ユーザー名、パスワード、2FA コードだけです。メモ、Web アドレス、その他のフィールドはファイルにのみ残ります。不要になったら暗号化されていないファイルを削除してください。"
+ "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "インポートされるのは、名前、ユーザー名、パスワード、2FA コードだけです。メモ、Web アドレス、その他のフィールドはファイルにのみ残ります。不要になったら暗号化されていないファイルを削除してください。",
+ "Termin wurde auf dem Server geändert, bitte aktualisieren": "サーバー上で予定が変更されました。更新してください",
+ "Notiz ist zu lang und nur lesbar": "メモが長すぎるため読み取り専用です",
+ "Kalender ist schreibgeschützt": "カレンダーは読み取り専用です"
 }
