@@ -88,7 +88,7 @@ import { BreaksSettings } from "../breaks/BreaksSettings";
 import { TerminalSettings } from "../terminal/TerminalSettings";
 import { MusicSettings } from "../now-playing/MusicSettings";
 import { setMusic } from "../now-playing/music";
-import { UsageSettings } from "../usage/UsageSettings";
+import { AntigravityConnection, UsageSettings } from "../usage/UsageSettings";
 import { SystemSettings } from "../system/SystemSettings";
 import { LauncherSettings } from "../launcher/LauncherSettings";
 import { FilesSettings } from "../files/FilesSettings";
@@ -882,6 +882,7 @@ const PageContent = memo(function PageContent({ page }: { page: PageId; lang: st
       {page === "accounts" && (
         <>
           {findTab("discord") && <Discord />}
+          {!noWinApis && <AntigravityConnection />}
           <TradingSettings />
           <GithubSettings />
           {/* Their widgets are the Windows bar's alone. */}

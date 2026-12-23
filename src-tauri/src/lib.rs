@@ -477,6 +477,8 @@ pub fn run() {
             usage::usage_fetch,
             usage::usage_tokens,
             #[cfg(windows)]
+            usage::antigravity::antigravity_connection,
+            #[cfg(windows)]
             system::system_stats,
             #[cfg(windows)]
             resources::resources_now,
@@ -1625,6 +1627,7 @@ mod tests {
         // Usage reads from the local logs while a card that shows them is on screen.
         assert!(ok("taskbar", "calendar_open_link") && ok("taskbar", "github_open_profile") && ok("taskbar", "leetcode_open_profile"));
         assert!(ok("taskbar", "discord_action") && ok("taskbar", "usage_tokens"));
+        assert!(ok("settings", "antigravity_connection") && !ok("taskbar", "antigravity_connection"));
         // What those tools show is fetched by the notch alone; the bar's Refresh and Retry ask it (taskbar_ask).
         assert!(!ok("taskbar", "usage_fetch") && !ok("taskbar", "github_contributions") && !ok("taskbar", "github_overview") && !ok("taskbar", "leetcode_stats"));
         // The Revenue and Cloudflare widgets: the bar opens their dashboards, the notch alone reads the accounts.

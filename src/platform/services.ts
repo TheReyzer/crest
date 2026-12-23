@@ -103,6 +103,11 @@ export interface UsageProvider {
   retryAt?: number | null;
 }
 
+export type AntigravityStatus = "missing" | "ready" | "connected" | "legacy" | "failed";
+export function antigravityConnection(action: "status" | "connect" | "refresh"): Promise<AntigravityStatus> {
+  return invoke<AntigravityStatus>("antigravity_connection", { action });
+}
+
 export function fetchUsage(providers: string[]): Promise<UsageProvider[]> {
   if (isNative) return invoke<UsageProvider[]>("usage_fetch", { providers });
   const now = Date.now();

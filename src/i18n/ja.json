@@ -787,6 +787,7 @@
  "Nicht auf diesem Gerät gefunden": "このデバイスに見つかりません",
  "Braucht die Codex-CLI. Die Grenzen des ChatGPT-Chats lassen sich nicht abrufen": "Codex CLI が必要です。ChatGPT のチャットの上限は取得できません",
  "Antigravity öffnen oder die agy-CLI installieren": "Antigravity を開くか agy CLI をインストールしてください",
+ "Antigravity unter Einstellungen → Verbindungen verbinden": "設定 → 接続で Antigravity を接続してください",
  "Windows-Banner ausblenden": "Windowsのバナーを非表示",
  "Mitteilungen erscheinen nur in Crest und bleiben in der Mitteilungszentrale von Windows": "通知はCrestにだけ表示され、Windowsの通知センターにも残ります",
  "Bereit zum Herunterladen": "ダウンロードの準備ができました",
