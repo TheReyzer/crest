@@ -2527,5 +2527,8 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Desactiva la barra antes de desinstalar Crest. Si no, la barra de tareas de Windows solo vuelve en el próximo inicio de sesión, y si después se oculta sola, desactívalo en Configuración de Windows, en Barra de tareas",
  "Sprechende": "Quién habla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "No disponible en los bordes izquierdo y derecho de la pantalla",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea",
+ "Songtext hinzufügen": "Añadir letra",
+ "Songtext bearbeiten": "Editar letra",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Pega la letra o LRC (p. ej., [00:12.34] Línea)"
 }

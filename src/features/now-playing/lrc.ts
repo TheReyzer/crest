@@ -22,7 +22,75 @@ export interface LyricLine {
   roman?: string;
 }
 
-export type Lyrics = { kind: "synced"; lines: LyricLine[] } | { kind: "instrumental" } | { kind: "none" };
+export type Lyrics =
+  | { kind: "synced"; lines: LyricLine[]; manual?: boolean }
+  | { kind: "plain"; lines: string[]; manual: true }
+  | { kind: "instrumental" }
+  | { kind: "none" };
+
+/** Hard caps for user-entered manual lyrics stored in localStorage (#255), keeping total usage well below the ~5M shared quota. */
+export const MANUAL_LYRICS_MAX_CHARS = 20_000;
+export const MANUAL_LYRICS_MAX_SONGS = 200;
+export const MANUAL_LYRICS_MAX_TOTAL_CHARS = 1_000_000;
+
+export type ManualLyricsMap = Record<string, string>;
+
+/**
+ * Parses user-entered lyrics: synced LRC when timestamps are present, else plain lines (keeping single blank stanza dividers).
+ * Returns null when no non-empty line exists.
+ */
+export function parseManualLyrics(raw: string): Lyrics | null {
+  const trimmed = raw.slice(0, MANUAL_LYRICS_MAX_CHARS).trim();
+  if (!trimmed) return null;
+  const synced = parseLrc(trimmed);
+  if (synced.some((l) => l.text)) return { kind: "synced", lines: synced, manual: true };
+  const lines: string[] = [];
+  for (const part of trimmed.split(/\r?\n/)) {
+    const text = part.trim();
+    if (text) lines.push(text);
+    else if (lines.length && lines[lines.length - 1] !== "") lines.push("");
+  }
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  return lines.length ? { kind: "plain", lines, manual: true } : null;
+}
+
+/** Keeps the most recent entries within both the song-count and total-character budgets (LRU order). */
+function capManualLyrics(entries: readonly (readonly [string, string])[]): ManualLyricsMap {
+  const kept: (readonly [string, string])[] = [];
+  let total = 0;
+  for (let i = entries.length - 1; i >= 0 && kept.length < MANUAL_LYRICS_MAX_SONGS; i--) {
+    const entry = entries[i];
+    const size = entry[0].length + entry[1].length;
+    if (total + size > MANUAL_LYRICS_MAX_TOTAL_CHARS) continue;
+    total += size;
+    kept.push(entry);
+  }
+  kept.reverse();
+  return Object.fromEntries(kept);
+}
+
+/** Validates saved manual lyrics from storage or backup, keeping at most MANUAL_LYRICS_MAX_SONGS and MANUAL_LYRICS_MAX_TOTAL_CHARS. */
+export function normalizeManualLyrics(saved: unknown): ManualLyricsMap {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+  const entries = Object.entries(saved as Record<string, unknown>)
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== "")
+    .map(([k, v]) => [k, v.trim().slice(0, MANUAL_LYRICS_MAX_CHARS)] as const);
+  return capManualLyrics(entries);
+}
+
+/** Sets or removes one song's manual lyrics, keeping LRU order and capping total stored songs and characters. */
+export function setManualLyricsEntry(map: ManualLyricsMap, key: string, raw: string): ManualLyricsMap {
+  const cleaned = raw.trim().slice(0, MANUAL_LYRICS_MAX_CHARS);
+  if (!cleaned) {
+    if (!(key in map)) return map;
+    const next = { ...map };
+    delete next[key];
+    return next;
+  }
+  const rest = Object.entries(map).filter(([k]) => k !== key);
+  rest.push([key, cleaned]);
+  return capManualLyrics(rest);
+}
 
 /** Lines show this much before their stamp, so they appear as they are sung rather than after. */
 export const LEAD = 0.25;

@@ -87,5 +87,11 @@ export function createLyricsCache(disk: KeyValue | null, max = CACHE_MAX) {
       }
       touch(key);
     },
+    forget(key: string) {
+      forget(key);
+      if (!disk) return;
+      const index = readIndex().filter((k) => k !== key);
+      safe(() => disk.setItem(INDEX, JSON.stringify(index)), undefined);
+    },
   };
 }

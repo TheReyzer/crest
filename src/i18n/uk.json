@@ -2526,5 +2526,8 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Вимкніть панель перед видаленням Crest. Інакше панель завдань Windows повернеться лише під час наступного входу в систему, а якщо після цього вона приховуватиметься автоматично, вимкніть це в Налаштуваннях Windows у розділі «Панель завдань»",
  "Sprechende": "Хто говорить",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на лівому та правому краях екрана",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію",
+ "Songtext hinzufügen": "Додати текст",
+ "Songtext bearbeiten": "Редагувати текст",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Вставте текст або LRC (напр. [00:12.34] Рядок)"
 }

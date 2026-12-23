@@ -2527,5 +2527,8 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "أوقف الشريط قبل إلغاء تثبيت Crest. وإلا فلن يعود شريط مهام Windows إلا عند تسجيل الدخول التالي، وإذا صار يختفي تلقائيًا بعدها فأوقف ذلك من إعدادات Windows ضمن شريط المهام",
  "Sprechende": "المتحدثون",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "غير متاح على الحافتين اليسرى واليمنى للشاشة",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "غير مرئي عندما يكون نمط الإغلاق مضبوطاً على خط"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "غير مرئي عندما يكون نمط الإغلاق مضبوطاً على خط",
+ "Songtext hinzufügen": "إضافة كلمات الأغنية",
+ "Songtext bearbeiten": "تعديل كلمات الأغنية",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "الصق كلمات الأغنية أو LRC (مثل [00:12.34] سطر)"
 }

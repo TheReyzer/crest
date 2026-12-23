@@ -66,3 +66,14 @@ test("broken or full storage", () => {
   assert.equal(small.map.has(CACHE_PREFIX + "a"), false);
   assert.deepEqual(c.get("a"), found()); // still in memory
 });
+
+test("forget removes an entry from both memory and disk", () => {
+  const disk = store();
+  const cache = createLyricsCache(disk);
+  cache.set("a", found());
+  cache.set("b", found());
+  cache.forget("a");
+  assert.equal(cache.get("a"), undefined);
+  assert.equal(disk.map.has(CACHE_PREFIX + "a"), false);
+  assert.deepEqual(JSON.parse(disk.map.get(CACHE_PREFIX + "index")!), ["b"]);
+});

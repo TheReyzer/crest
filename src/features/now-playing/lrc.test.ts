@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SHORT_GAP, cacheKey, closedIndex, closedLine, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, parseLrc, pickRecord, searchTerms, untilNext, withExtra } from "./lrc.ts";
+import { MANUAL_LYRICS_MAX_CHARS, MANUAL_LYRICS_MAX_SONGS, MANUAL_LYRICS_MAX_TOTAL_CHARS, SHORT_GAP, cacheKey, closedIndex, closedLine, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, normalizeManualLyrics, parseLrc, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra } from "./lrc.ts";
 
 test("parses stamps, repeats, offset and tags", () => {
   const lines = parseLrc("[ar:Someone]\n[ti:Song]\n[00:12.50]First\r\n[00:05.00][01:02.3]Chorus  again\n[00:20.000]\nno stamp\n[1:03:5]x");
@@ -192,4 +192,52 @@ test("a short pause keeps the line sung before it in the closed notch, a long on
   // A pause of exactly SHORT_GAP is a long one.
   assert.equal(closedIndex([{ time: 0, text: "A" }, { time: 1, text: "" }, { time: 1 + SHORT_GAP, text: "B" }], 1), 1);
   assert.equal(closedIndex([{ time: 0, text: "A" }, { time: 1, text: "" }, { time: SHORT_GAP, text: "B" }], 1), 0);
+});
+
+test("manual lyrics accept synced LRC and plain text, and normalize storage safely (#255)", () => {
+  assert.equal(parseManualLyrics("   \n\t "), null);
+  assert.deepEqual(parseManualLyrics("[00:05.00]First\n[00:10.00]Second"), {
+    kind: "synced",
+    lines: [{ time: 5, text: "First" }, { time: 10, text: "Second" }],
+    manual: true,
+  });
+  assert.deepEqual(parseManualLyrics("\n  Line one  \n\n\n  Line two\n\n"), {
+    kind: "plain",
+    lines: ["Line one", "", "Line two"],
+    manual: true,
+  });
+  // Normalize drops non-string or blank values and caps length and song count.
+  assert.deepEqual(normalizeManualLyrics(null), {});
+  assert.deepEqual(normalizeManualLyrics(["bad"]), {});
+  assert.deepEqual(normalizeManualLyrics({ a: "  ok  ", b: "   ", c: 42 }), { a: "ok" });
+  const long = "x".repeat(MANUAL_LYRICS_MAX_CHARS + 50);
+  assert.equal(normalizeManualLyrics({ a: long }).a.length, MANUAL_LYRICS_MAX_CHARS);
+
+  // Setting, updating LRU order, deleting and capping entries.
+  let map = setManualLyricsEntry({}, "k1", "first");
+  map = setManualLyricsEntry(map, "k2", "second");
+  map = setManualLyricsEntry(map, "k1", "updated");
+  assert.deepEqual(Object.keys(map), ["k2", "k1"]);
+  assert.equal(map.k1, "updated");
+  assert.equal(setManualLyricsEntry(map, "missing", ""), map);
+  assert.deepEqual(setManualLyricsEntry(map, "k1", "   "), { k2: "second" });
+
+  let full: Record<string, string> = {};
+  for (let i = 0; i < MANUAL_LYRICS_MAX_SONGS + 5; i++) full = setManualLyricsEntry(full, `s${i}`, `line ${i}`);
+  assert.equal(Object.keys(full).length, MANUAL_LYRICS_MAX_SONGS);
+  assert.equal("s0" in full, false);
+  assert.equal(`s${MANUAL_LYRICS_MAX_SONGS + 4}` in full, true);
+
+  // Total character budget caps storage at 1 million characters even with max-length tracks.
+  const big = "a".repeat(MANUAL_LYRICS_MAX_CHARS);
+  let heavy: Record<string, string> = {};
+  for (let i = 0; i < 60; i++) heavy = setManualLyricsEntry(heavy, `t${i}`, big);
+  const totalChars = Object.entries(heavy).reduce((n, [k, v]) => n + k.length + v.length, 0);
+  assert.ok(totalChars <= MANUAL_LYRICS_MAX_TOTAL_CHARS);
+  assert.equal("t0" in heavy, false);
+  assert.equal("t59" in heavy, true);
+  const normalized = normalizeManualLyrics(Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`n${i}`, big])));
+  const normChars = Object.entries(normalized).reduce((n, [k, v]) => n + k.length + v.length, 0);
+  assert.ok(normChars <= MANUAL_LYRICS_MAX_TOTAL_CHARS);
+  assert.equal("n59" in normalized, true);
 });
