@@ -130,7 +130,7 @@ impl DisplayState {
 pub struct Config {
     /// Monitor name ("\\.\DISPLAY2"); None = primary monitor.
     pub(crate) monitor: Option<String>,
-    /// "follow" (the notch goes where the pointer is) or "all" (a mirror on every other monitor); empty = the chosen monitor.
+    /// "follow" (the notch goes where the pointer is) or "all" (a mirror on every monitor, the active monitor's parked hidden); empty = the chosen monitor.
     #[serde(default)]
     pub(crate) mode: String,
     /// With "all": "independent" (default) applies window rules per monitor; "same" also hides every mirror (and floating timer on those monitors) whenever the notch's own monitor has a hide or line rule.
@@ -318,13 +318,19 @@ pub fn display_monitors(window: WebviewWindow, state: State<'_, DisplayState>) -
 #[tauri::command]
 pub fn display_apply(mut config: Config, window: WebviewWindow, state: State<'_, DisplayState>, hit: State<'_, HitState>) {
     config.zoom = fit_zoom(config.zoom);
-    let (moved, zoomed, mirrored, behind) = {
+    let (moved, zoomed, mirrored, behind, leaving) = {
         let cur = state.config.lock().unwrap();
+        let leaving = if config.mode == "all" && cur.monitor != config.monitor {
+            cur.monitor.clone().or_else(|| window.primary_monitor().ok().flatten().and_then(|m| m.name().cloned()))
+        } else {
+            None
+        };
         (
             cur.monitor != config.monitor || cur.offset != config.offset || cur.y != config.y || cur.edge != config.edge || cur.line != config.line || cur.along != config.along,
             cur.zoom != config.zoom,
             cur.mode != config.mode || cur.spots != config.spots,
             cur.behind != config.behind,
+            leaving,
         )
     };
     let zoom = config.zoom;
@@ -337,8 +343,20 @@ pub fn display_apply(mut config: Config, window: WebviewWindow, state: State<'_,
         let _ = window.set_zoom(zoom);
         hit.set_zoom(zoom);
     }
+    if let Some(ref monitor) = leaving {
+        crate::mirror::cover_before_move(window.app_handle(), monitor);
+    }
     if moved || zoomed {
         let _ = place(&window, &state);
+        #[cfg(windows)]
+        if leaving.is_some() {
+            // An indicator can still be above other windows while the copies stay behind.
+            if BOTTOM.load(Ordering::Relaxed) {
+                to_bottom(&window);
+            } else {
+                raise_topmost(&window);
+            }
+        }
     }
     if moved || zoomed || mirrored {
         crate::mirror::wake(window.app_handle());
@@ -856,9 +874,13 @@ pub(crate) fn put(window: &WebviewWindow, wanted: Option<&str>, c: &Config, line
     let logical = if side { (SIDE_DEPTH * zoom, along * zoom) } else { (along * zoom, DEPTH * zoom) };
     let monitor_px = (monitor.size().width as i32, monitor.size().height as i32);
     let at = Placement { edge, offset, y, line, keep: kept_along(along), scale: monitor.scale_factor() * zoom };
-    let move_to = |size| {
+    let move_to = |size| -> tauri::Result<()> {
         let (x, top) = at.position(monitor_px, size);
-        window.set_position(PhysicalPosition::new(monitor.position().x + x, monitor.position().y + top))
+        let target = PhysicalPosition::new(monitor.position().x + x, monitor.position().y + top);
+        if window.outer_position().ok() != Some(target) {
+            window.set_position(target)?;
+        }
+        Ok(())
     };
     // The first move can change the window's DPI. Centre it for the size it will have there, not for its old monitor:
     // otherwise the notch (and the mirror moving the other way) can jump out from under the pointer before the next pass.

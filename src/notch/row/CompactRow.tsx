@@ -189,6 +189,7 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
     <motion.div
       // Faded out under a notice: no longer a target for a click or a hover (Notch.tsx partTarget).
       data-covered={covered ? "" : undefined}
+      data-mirror-content={covered ? undefined : ""}
       className="absolute top-0 left-1/2 h-[30px]"
       style={{ width, marginLeft: -width / 2 }}
       initial={{ opacity: 0 }}
