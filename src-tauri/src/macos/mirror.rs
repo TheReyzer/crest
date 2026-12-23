@@ -14,6 +14,9 @@ const TICK: Duration = Duration::from_secs(1);
 /// display.rs wakes the mirrors after every move; there are none.
 pub fn wake(_: &AppHandle) {}
 
+/// display.rs reveals the leaving monitor's mirror before a move; there are none.
+pub fn cover_before_move(_: &AppHandle, _: &str) {}
+
 /// A monitor plugged or unplugged, a new resolution or a Dock moved: the notch is placed again and the page reads the monitors again.
 pub fn spawn(app: AppHandle) {
     thread::spawn(move || {

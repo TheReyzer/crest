@@ -20,10 +20,16 @@ const sent: { html: string; images: string[] | null }[] = [];
 export const display = { mirror: (picture: typeof sent[number]) => sent.push(picture) };
 
 const cover = "data:image/png;base64,AA==";
-let copies = 0, x = 300, panel = false;
-const hit = { getBoundingClientRect: () => ({ x, y: 0, width: 160, height: 30 }) };
+let copies = 0, x = 300, width = 160, height = 30, panel = false;
+let content: { style: { opacity: string } } | null = null;
+const hit = { getBoundingClientRect: () => ({ x, y: 0, width, height }) };
 const root = {
-  querySelector: (selector: string) => selector === "[data-notch-hit]" ? hit : panel,
+  querySelector: (selector: string) => {
+    if (selector === "[data-notch-hit]") return hit;
+    if (selector === "[data-open-panel]") return panel;
+    if (selector === "[data-mirror-content]") return content;
+    return null;
+  },
   cloneNode: () => assert.fail("Images must never start loading in the live document"),
 };
 const inert = {
@@ -86,6 +92,24 @@ test("mirror snapshots use an inert document, skip idle ticks and keep changed h
   x++; resized(); tick();
   assert.equal(sent.length, 2);
   assert.equal(sent[1].images, null);
+  // A morphing hit zone skips ticks until its size settles across two ticks.
+  width = 325; height = 39; resized(); tick();
+  assert.equal(sent.length, 2);
+  width = 309; height = 27; tick();
+  assert.equal(sent.length, 2);
+  tick();
+  assert.equal(sent.length, 3);
+  // Content fading in at opacity < 1 is skipped until fully visible.
+  width = 309; height = 27; x++;
+  content = { style: { opacity: "0" } };
+  changed(); tick();
+  assert.equal(sent.length, 3);
+  content.style.opacity = "0.5";
+  tick();
+  assert.equal(sent.length, 3);
+  content.style.opacity = "1";
+  tick();
+  assert.equal(sent.length, 4);
   stop();
   assert.equal(disconnected, 2);
   assert.ok(cleared);
