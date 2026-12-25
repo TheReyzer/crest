@@ -31,7 +31,7 @@ import {
 } from "../ui/iconset";
 import { DepotIcon } from "../ui/icons";
 import type { Hue } from "../features/themes/hues";
-import { DiscordLogo, LeetcodeLogo } from "../ui/brands";
+import { DiscordLogo, LeetcodeLogo, ObsidianLogo } from "../ui/brands";
 import { MIN_HEIGHT as MUSIC_MIN_H } from "../features/now-playing/coverSize";
 import type { ToolSize } from "../features/window/panelSize";
 import { QUOTE_LINE_H } from "../features/quotes/QuoteLine";
@@ -131,6 +131,7 @@ export const tabs: NotchTab[] = ([
   { id: "wallpapers", hue: "sky", label: "Hintergründe", icon: ImageSquare, size: { w: 620, h: 440 }, View: lazyView(() => import("../features/wallpapers/WallpapersView").then((m) => m.WallpapersView)) },
   { id: "translate", hue: "cyan", label: "Übersetzen", icon: Translate, size: { w: 640, h: 340 }, View: lazyView(() => import("../features/translate/TranslateView").then((m) => m.TranslateView)) },
   { id: "files", hue: "lime", label: "Dateien", icon: Files, size: { w: 580, h: 340 }, View: lazyView(() => import("../features/files/FilesView").then((m) => m.FilesView)) },
+  { id: "obsidian", hue: "purple", label: "Obsidian", icon: ObsidianLogo, size: { w: 680, h: 460, minH: 300 }, View: lazyView(() => import("../features/obsidian/ObsidianView").then((m) => m.ObsidianView)) },
 ] satisfies NotchTab[]).filter((t) => (!noWinApis || !WINDOWS_ONLY.has(t.id) || (isLinux && LINUX_TOOLS.has(t.id))) && !(isLinux && NOT_ON_LINUX.has(t.id)));
 
 /** Settings: reached via the gear, not in the tool bar. */

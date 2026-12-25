@@ -36,6 +36,7 @@ export const TOOL_IDS = [
   "wallpapers",
   "translate",
   "files",
+  "obsidian",
 ] as const;
 
 /**
@@ -48,4 +49,4 @@ export function toolOff<T extends { id: string; enabled: boolean }>(tools: T[], 
 }
 
 /** The tools that start switched off on a fresh install. */
-export const DEFAULT_OFF = new Set<string>(["system", "discord", "trading", "vault", "water", "scratchpad", "terminal", "github", "leetcode", "calendar", "notices", "recorder", "camera", "habits", "colour", "clocks", "teleprompter", "agents", "calc", "screentime", "wallpapers", "translate", "files"]);
+export const DEFAULT_OFF = new Set<string>(["system", "discord", "trading", "vault", "water", "scratchpad", "terminal", "github", "leetcode", "calendar", "notices", "recorder", "camera", "habits", "colour", "clocks", "teleprompter", "agents", "calc", "screentime", "wallpapers", "translate", "files", "obsidian"]);

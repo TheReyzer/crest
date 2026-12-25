@@ -67,6 +67,7 @@ mod notice_sound;
 #[cfg(windows)]
 mod notices;
 mod notify_wire;
+mod obsidian;
 #[cfg(windows)]
 mod osd;
 mod picker;
@@ -190,6 +191,7 @@ const SETTINGS_DENIED: &[&str] = &[
     "taskbar_disk_scan", "taskbar_disk_scan_stop", "screentime_set", "wallpaper_set", "wallpaper_step", "wallpaper_fit", "wallpaper_folder",
     "wallpaper_pack_download", "wallpaper_pack_remove", "taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_eject", "taskbar_hotspot",
     "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set", "quick_night_light",
+    "obsidian_write_note", "obsidian_create_note", "obsidian_delete_note",
 ];
 
 /// What the bar may call: its own hit zones, window list and window in front, listing and starting apps, pinning a listed window,
@@ -462,6 +464,15 @@ pub fn run() {
             clipboard::clipboard_open_qr,
             clipboard::clipboard_paste_files,
             clipboard::clipboard_text,
+            obsidian::obsidian_vaults,
+            obsidian::obsidian_pick_vault,
+            obsidian::obsidian_index,
+            obsidian::obsidian_read_note,
+            obsidian::obsidian_write_note,
+            obsidian::obsidian_create_note,
+            obsidian::obsidian_delete_note,
+            obsidian::obsidian_search,
+            obsidian::obsidian_open_in_app,
             keyboard_focus,
             audio::audio_levels,
             ai::ai_chat,
@@ -1117,6 +1128,8 @@ pub fn run() {
             drop::install(&window);
             #[cfg(windows)]
             camera::install(&window);
+            #[cfg(windows)]
+            obsidian::enable_pinch_events(&window);
             #[cfg(not(target_os = "linux"))]
             hit_test::spawn(app.handle().clone(), window.clone());
             // Started by a crest:// link.
@@ -1681,7 +1694,8 @@ mod tests {
         // the notch's alone.
         assert!(ok("taskbar", "secret_has") && ok("taskbar", "portfolio_fetch") && ok("taskbar", "portfolio_record") && ok("taskbar-1", "portfolio_fetch"));
         assert!(!ok("taskbar", "secret_set") && !ok("taskbar", "portfolio_forget") && !ok("taskbar", "secret_get"));
-        assert!(super::TASKBAR_ALLOWED.iter().all(|c| !c.starts_with("vault_") && !c.starts_with("terminal_")));
+        assert!(super::TASKBAR_ALLOWED.iter().all(|c| !c.starts_with("vault_") && !c.starts_with("terminal_") && !c.starts_with("obsidian_")));
+        assert!(!ok("settings", "obsidian_write_note") && !ok("settings", "obsidian_create_note") && !ok("settings", "obsidian_delete_note"));
         // The bar's Agents lists the sessions, its Colour picks from the screen with the bar's window as the loupe's owner.
         assert!(ok("taskbar", "agents_list") && ok("taskbar", "colour_pick"));
         // Its Clipboard reads the history, copies, pastes and deletes from it; what the history records stays the notch's to set.
@@ -1841,6 +1855,7 @@ mod tests {
             include_str!("cloudflare.rs"),
             include_str!("stripe.rs"),
             include_str!("clipboard.rs"),
+            include_str!("obsidian.rs"),
             include_str!("pomelo_engine/mod.rs"),
         ];
         for command in files.iter().flat_map(|f| f.split("#[tauri::command").skip(1)) {

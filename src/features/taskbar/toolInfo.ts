@@ -35,6 +35,7 @@ import {
   type Icon,
 } from "../../ui/iconset";
 import { DepotIcon } from "../../ui/icons";
+import { ObsidianLogo } from "../../ui/brands";
 import type { Hue } from "../themes/hues";
 
 export const toolInfo: Record<string, { label: string; icon: Icon; hue?: Hue }> = {
@@ -67,5 +68,6 @@ export const toolInfo: Record<string, { label: string; icon: Icon; hue?: Hue }> 
   wallpapers: { label: "Hintergründe", icon: ImageSquare, hue: "sky" },
   translate: { label: "Übersetzen", icon: Translate, hue: "cyan" },
   files: { label: "Dateien", icon: Files, hue: "lime" },
+  obsidian: { label: "Obsidian", icon: ObsidianLogo, hue: "purple" },
   find: { label: "Auf dem Bildschirm suchen", icon: MagnifyingGlass },
 };

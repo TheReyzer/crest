@@ -105,3 +105,20 @@ export const LeetcodeLogo: Icon = forwardRef<SVGSVGElement, IconProps>(
     </svg>
   ),
 );
+
+/** Single-colour Obsidian crystal mark, Phosphor-compatible. */
+export const ObsidianLogo: Icon = forwardRef<SVGSVGElement, IconProps>(
+  ({ size = 22, className }, ref) => (
+    <svg
+      ref={ref}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden
+      fill="currentColor"
+    >
+      <path d="M16.12 1.96 9.35 4.45 4.4 12.16l3.2 7.82 6.72 2.06 5.28-4.96-1.15-9.52-2.33-5.6Zm-1.07 1.98 1.72 4.18-5.04 2.13-2.54-4.53 5.86-1.78Zm-6.8 2.68 2.38 4.24-4.61 1.74 2.23-5.98Zm-2.15 7.42 4.82-1.82 2.48 7.98-4.74-1.45-2.56-4.71Zm8.66 5.8-2.36-7.61 4.69-1.98.89 6.62-3.22 2.97Z" />
+    </svg>
+  ),
+);

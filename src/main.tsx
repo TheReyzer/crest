@@ -142,6 +142,15 @@ if (isNative) {
     const k = e.key.toLowerCase();
     if (e.key === "F5" || e.key === "F7" || e.key === "F12" || (e.ctrlKey && ["r", "p", "f", "g", "j", "u", "s"].includes(k))) e.preventDefault();
   });
+  // Pinch gestures are enabled on the notch WebView so interactive canvases (e.g. Obsidian graph)
+  // receive ctrl+wheel pinch events; block default browser zoom everywhere else in the notch.
+  window.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey) e.preventDefault();
+    },
+    { passive: false },
+  );
 }
 
 /** Re-renders everything when the language changes, so every t() runs again (no remount: open tools keep their state). */
