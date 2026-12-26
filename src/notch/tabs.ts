@@ -109,7 +109,7 @@ export const tabs: NotchTab[] = ([
   { id: "system", hue: "red", label: "Hardware", icon: Cpu, size: { w: 720, h: 380 }, View: lazyView(() => import("../features/system/SystemView").then((m) => m.SystemView)) },
   { id: "discord", hue: "indigo", label: "Discord", icon: DiscordLogo, size: { w: 520, h: 210 }, View: lazyView(() => import("../features/discord/DiscordView").then((m) => m.DiscordView)) },
   { id: "vault", hue: "slate", label: "Tresor", icon: Vault, size: { w: 560, h: 324 }, View: lazyView(() => import("../features/vault/VaultView").then((m) => m.VaultView)) },
-  { id: "water", hue: "cyan", label: "Wasser", icon: Drop, size: { w: 520, h: 236 }, View: lazyView(() => import("../features/water/WaterView").then((m) => m.WaterView)) },
+  { id: "water", hue: "cyan", label: "Wasser", icon: Drop, size: { w: 520, h: 288, minH: 276 }, View: lazyView(() => import("../features/water/WaterView").then((m) => m.WaterView)) },
   { id: "scratchpad", hue: "lime", label: "Code-Notizblock", icon: Code, size: { w: 600, h: 320 }, View: lazyView(() => import("../features/scratchpad/ScratchpadView").then((m) => m.ScratchpadView)) },
   { id: "terminal", hue: "slate", label: "Terminal", icon: TerminalWindow, size: { w: 720, h: 460 }, View: lazyView(() => import("../features/terminal/TerminalView").then((m) => m.TerminalView)) },
   { id: "launcher", hue: "orange", label: "Launcher", icon: RocketLaunch, size: { w: 520, h: 210 }, View: lazyView(() => import("../features/launcher/LauncherView").then((m) => m.LauncherView)) },
