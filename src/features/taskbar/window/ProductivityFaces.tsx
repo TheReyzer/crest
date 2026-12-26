@@ -10,8 +10,8 @@ import { useMinuteTick } from "../../../notch/row/parts/Clock";
 import type { PartId } from "../../../notch/row/parts";
 import { settings } from "../../../settings/store";
 import { ClockClockwise, Coffee, Flag, NotePencil } from "../../../ui/iconset";
-import { noteLine } from "../../notes/line";
-import { note } from "../../notes/store";
+import { noteBarLine } from "../../notes/model";
+import { notes } from "../../notes/store";
 import { AWAKE_MINUTES, awakeLeft, awakeOn, formatLeftMinutes, type Awake } from "../../overview/awake";
 import { awake, startAwake, stopAwake } from "../../overview/store";
 import { lookTint } from "../../timer/looks";
@@ -46,11 +46,11 @@ const todoNow = () => {
   if (todoMemo.state !== s) todoMemo = { state: s, line: todoLine(s.tasks, s.active) };
   return todoMemo.line;
 };
-let noteMemo = { text: "", line: "" };
+let noteMemo: { state: unknown; line: string } = { state: null, line: "" };
 const noteNow = () => {
-  const text = note.get();
+  const state = notes.get();
   // Another window's broken write arrives as it is: the bar shows nothing for it rather than failing.
-  if (noteMemo.text !== text) noteMemo = { text, line: typeof text === "string" ? noteLine(text) : "" };
+  if (noteMemo.state !== state) noteMemo = { state, line: noteBarLine(state) };
   return noteMemo.line;
 };
 
@@ -63,7 +63,7 @@ export function useOwn(id: PartId, paused: boolean): Own | undefined {
   const s = useSyncExternalStore(id === "stopwatch" ? stopwatch.subscribe : none, id === "stopwatch" ? stopwatch.get : idleStopwatch);
   const now = useSecondTick(id === "stopwatch" && s.startedAt !== null && !paused, swPhase(s));
   const todo = useSyncExternalStore(id === "todo" ? todos.subscribe : none, id === "todo" ? todoNow : noTodo);
-  const line = useSyncExternalStore(id === "note" ? note.subscribe : none, id === "note" ? noteNow : noNote);
+  const line = useSyncExternalStore(id === "note" ? notes.subscribe : none, id === "note" ? noteNow : noNote);
   const a = useSyncExternalStore(id === "keepawake" ? awake.subscribe : none, id === "keepawake" ? awake.get : noAwake);
   const left = useSyncExternalStore(id === "keepawake" ? settings.subscribe : none, id === "keepawake" ? leftShown : noLeft);
   useMinuteTick(left && a?.endsAt != null && !paused);

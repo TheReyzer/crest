@@ -2527,5 +2527,9 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Désactive la barre avant de désinstaller Crest. Sinon, la barre des tâches de Windows ne revient qu'à la prochaine connexion, et si elle se masque ensuite toute seule, désactive-le dans les Paramètres de Windows, sous Barre des tâches",
  "Sprechende": "Interlocuteurs",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponible sur les bords gauche et droit de l'écran",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visible lorsque le style fermé est réglé sur Ligne"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visible lorsque le style fermé est réglé sur Ligne",
+ "Neue Notiz": "Nouvelle note",
+ "Ohne Titel": "Sans titre",
+ "Notiz löschen": "Supprimer la note",
+ "Keine Notizen": "Aucune note"
 }

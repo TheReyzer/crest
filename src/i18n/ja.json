@@ -2527,5 +2527,9 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Crest をアンインストールする前にバーをオフにしてください。そうしないと Windows のタスクバーは次のサインインまで戻らず、その後自動的に隠れる場合は Windows の設定の [タスクバー] でオフにしてください",
  "Sprechende": "話者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "画面の左右の端では利用できません",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません",
+ "Neue Notiz": "新しいメモ",
+ "Ohne Titel": "無題",
+ "Notiz löschen": "メモを削除",
+ "Keine Notizen": "メモはありません"
 }
