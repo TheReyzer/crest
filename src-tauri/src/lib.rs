@@ -109,6 +109,8 @@ mod trading;
 pub mod usage;
 #[cfg(windows)]
 mod vault;
+#[cfg(windows)]
+mod vault_port;
 mod mic;
 mod sharing;
 mod wallpaper;
@@ -663,6 +665,14 @@ pub fn run() {
             vault::vault_hello_enable,
             #[cfg(windows)]
             vault::vault_hello_disable,
+            #[cfg(windows)]
+            vault::vault_export,
+            #[cfg(windows)]
+            vault::vault_import_pick,
+            #[cfg(windows)]
+            vault::vault_import_decrypt,
+            #[cfg(windows)]
+            vault::vault_import_cancel,
             autostart_get,
             autostart_set,
             app_quit,
@@ -1682,6 +1692,8 @@ mod tests {
         assert!(ok("taskbar", "secret_has") && ok("taskbar", "portfolio_fetch") && ok("taskbar", "portfolio_record") && ok("taskbar-1", "portfolio_fetch"));
         assert!(!ok("taskbar", "secret_set") && !ok("taskbar", "portfolio_forget") && !ok("taskbar", "secret_get"));
         assert!(super::TASKBAR_ALLOWED.iter().all(|c| !c.starts_with("vault_") && !c.starts_with("terminal_")));
+        assert!(ok("settings", "vault_export") && ok("settings", "vault_import_pick") && ok("settings", "vault_import_decrypt"));
+        assert!(!ok("taskbar", "vault_export") && !ok("taskbar", "vault_import_pick") && !ok("timer", "vault_export"));
         // The bar's Agents lists the sessions, its Colour picks from the screen with the bar's window as the loupe's owner.
         assert!(ok("taskbar", "agents_list") && ok("taskbar", "colour_pick"));
         // Its Clipboard reads the history, copies, pastes and deletes from it; what the history records stays the notch's to set.
