@@ -10,6 +10,7 @@ import { partInfo } from "../../notch/row/partInfo";
 import { settings, type Settings } from "../../settings/store";
 import type { RowSymbol } from "../../ui/materialNames";
 import { Button, Group, Row, Segmented, Select, Switch } from "../../ui/controls";
+import { localEvents } from "../calendar/store";
 import { clocks } from "../clocks/store";
 import { normalizeZones } from "../clocks/zones";
 import { SearchIndexContext } from "../settings/searchIndex";
@@ -204,8 +205,9 @@ function WindowsButtons({ s }: { s: Settings }) {
 /** A widget's name, what it shows nothing without, and its Remove button on the bar or its Add menu off it. */
 function WidgetRow({ id, s, zoned }: { id: PartId; s: Settings; zoned: boolean }) {
   const on = barWidgets(s.taskbar.zones).includes(id);
+  const hasLocalCalendar = localEvents.use((list) => list.length > 0);
   return (
-    <Row icon={SYMBOL[id]} label={t(partInfo[id].label)} hint={widgetNeeds(s, zoned)[id] || undefined}>
+    <Row icon={SYMBOL[id]} label={t(partInfo[id].label)} hint={widgetNeeds(s, zoned, hasLocalCalendar)[id] || undefined}>
       <AddRemove id={id} on={on} />
     </Row>
   );

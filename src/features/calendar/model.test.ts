@@ -1,6 +1,38 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CALENDAR_DEFAULTS, PALETTE, agenda, dayLabel, dueEvent, firstWeekday, linkHost, meetingLink, newSourceId, nextChange, nextColor, monthGrid, nextEvent, normalizeCalendar, startOfDay, weekOf } from "./model.ts";
+import {
+  CALENDAR_DEFAULTS,
+  LOCAL_CALENDAR_ID,
+  PALETTE,
+  agenda,
+  buildEventTimes,
+  cycleEventColor,
+  dayLabel,
+  defaultTimeSlot,
+  dueEvent,
+  eventsOn,
+  firstWeekday,
+  formatDateInput,
+  joinTimeParts,
+  linkHost,
+  materializeLocalEvents,
+  meetingLink,
+  mergeCalendarEvents,
+  newSourceId,
+  nextChange,
+  nextColor,
+  monthGrid,
+  nextEvent,
+  normalizeCalendar,
+  normalizeLocalEvents,
+  normalizeStoredLocalEvents,
+  noticeKey,
+  shiftEndTime,
+  spanDaysBetween,
+  startOfDay,
+  timeStringOf,
+  weekOf,
+} from "./model.ts";
 
 const at = (d: number, h = 0, m = 0) => new Date(2026, 10, d, h, m).getTime(); // November 2026
 const ev = (id: string, start: number, end: number, allDay = false) => ({ id, start, end, allDay });
@@ -175,4 +207,160 @@ test("meeting links from the URL, location or description", () => {
   assert.equal(meetingLink({ description: "https://meet.google.com@evil.example/abc" }), null);
   assert.equal(meetingLink({ url: "", location: "Café Central", description: "Bring the slides" }), null);
   assert.equal(meetingLink({}), null);
+});
+
+test("normalizeLocalEvents filters invalid entries and sorts by start", () => {
+  const list = normalizeLocalEvents([
+    { id: "b", calendar: "other", title: "  Later  ", start: 2000, end: 2500, allDay: false, location: "  Room 2  ", description: "  Bring slides  ", color: "#30D158" },
+    { id: "a", calendar: LOCAL_CALENDAR_ID, title: "First", start: 1000, end: 1800, allDay: false, color: "not-a-color" },
+    { id: "inverted", title: "Bad range", start: 2000, end: 1500, allDay: false },
+    { id: "bad", title: "   ", start: 500, end: 600 },
+    null,
+  ]);
+  assert.equal(list.length, 2);
+  assert.equal(list[0].id, "a");
+  assert.equal(list[0].color, "");
+  assert.equal(list[1].id, "b");
+  assert.equal(list[1].calendar, LOCAL_CALENDAR_ID);
+  assert.equal(list[1].title, "Later");
+  assert.equal(list[1].location, "Room 2");
+  assert.equal(list[1].description, "Bring slides");
+  assert.equal(list[1].color, "#30d158");
+  assert.equal(list[1].end, 2500);
+});
+
+test("mergeCalendarEvents combines and sorts remote and local events without mutating", () => {
+  const remote = [{ id: "r1", calendar: "cal1", title: "Remote", start: 2000, end: 3000, allDay: false, location: "", description: "", url: "" }];
+  const local = [{ id: "l1", calendar: LOCAL_CALENDAR_ID, title: "Local", start: 1000, end: 1500, allDay: false, location: "", description: "", url: "" }];
+  const merged = mergeCalendarEvents(remote, local);
+  assert.deepEqual(merged.map((e) => e.id), ["l1", "r1"]);
+  assert.equal(remote.length, 1);
+  assert.equal(local.length, 1);
+});
+
+test("buildEventTimes handles overnight edits without growing by a day and preserves multi-day spans", () => {
+  const day = new Date(2026, 11, 22, 0, 0, 0, 0).getTime();
+  assert.equal(formatDateInput(day), "2026-12-22");
+  assert.deepEqual(defaultTimeSlot(new Date(2026, 11, 22, 10, 15).getTime()), { start: "11:00", end: "12:00" });
+  assert.deepEqual(defaultTimeSlot(new Date(2026, 11, 22, 23, 15).getTime()), { start: "22:00", end: "23:00" });
+
+  const timed = buildEventTimes("2026-12-22", "14:00", "15:30", false);
+  assert.ok(timed);
+  assert.equal(timed.end - timed.start, 90 * 60_000);
+
+  const overnight = buildEventTimes("2026-12-22", "23:30", "00:30", false);
+  assert.ok(overnight);
+  assert.equal(overnight.end - overnight.start, 60 * 60_000);
+
+  // Editing an overnight event into same-day hours must NOT keep the old midnight crossing (+24h).
+  const late = { start: new Date(2026, 11, 22, 22, 0).getTime(), end: new Date(2026, 11, 23, 0, 30).getTime(), allDay: false };
+  const movedEarlier = buildEventTimes("2026-12-22", "21:00", "23:30", false, late);
+  assert.ok(movedEarlier);
+  assert.equal(movedEarlier.end - movedEarlier.start, 150 * 60_000);
+
+  const nightShift = { start: new Date(2026, 11, 22, 22, 0).getTime(), end: new Date(2026, 11, 23, 6, 0).getTime(), allDay: false };
+  const dayShift = buildEventTimes("2026-12-22", "09:00", "17:00", false, nightShift);
+  assert.ok(dayShift);
+  assert.equal(dayShift.end - dayShift.start, 8 * 60 * 60_000);
+
+  // Renaming an overnight event still keeps its overnight crossing.
+  const nightRenamed = buildEventTimes("2026-12-22", "22:00", "06:00", false, nightShift);
+  assert.ok(nightRenamed);
+  assert.equal(nightRenamed.end - nightRenamed.start, 8 * 60 * 60_000);
+
+  // Multi-day event that also crossed midnight (Mon 22:00 -> Wed 06:00 = 1 full day + midnight crossing):
+  const multiNight = { start: new Date(2026, 11, 21, 22, 0).getTime(), end: new Date(2026, 11, 23, 6, 0).getTime(), allDay: false };
+  const multiNightEdited = buildEventTimes("2026-12-21", "09:00", "17:00", false, multiNight);
+  assert.ok(multiNightEdited);
+  assert.equal(multiNightEdited.start, new Date(2026, 11, 21, 9, 0).getTime());
+  assert.equal(multiNightEdited.end, new Date(2026, 11, 22, 17, 0).getTime());
+
+  // Zero-length event without an end stays zero-length instead of becoming 24 hours.
+  const noEndOriginal = { start: new Date(2026, 11, 21, 14, 0).getTime(), end: new Date(2026, 11, 21, 14, 0).getTime(), allDay: false };
+  const noEndEdited = buildEventTimes("2026-12-21", "14:00", "14:00", false, noEndOriginal);
+  assert.ok(noEndEdited);
+  assert.equal(noEndEdited.end, noEndEdited.start);
+
+  // Multi-day timed conference (Mon 09:00 -> Wed 17:00) keeps its 2-day span when renamed or moved.
+  const confStart = new Date(2026, 11, 21, 9, 0).getTime();
+  const confEnd = new Date(2026, 11, 23, 17, 0).getTime();
+  assert.equal(spanDaysBetween(confStart, confEnd), 2);
+  const confRenamed = buildEventTimes("2026-12-21", "09:00", "17:00", false, { start: confStart, end: confEnd, allDay: false });
+  assert.ok(confRenamed);
+  assert.equal(confRenamed.start, confStart);
+  assert.equal(confRenamed.end, confEnd);
+  const confMoved = buildEventTimes("2026-12-24", "09:00", "17:00", false, { start: confStart, end: confEnd, allDay: false });
+  assert.ok(confMoved);
+  assert.equal(confMoved.start, new Date(2026, 11, 24, 9, 0).getTime());
+  assert.equal(confMoved.end, new Date(2026, 11, 26, 17, 0).getTime());
+
+  // Multi-day all-day event keeps its day count and civil date.
+  const allDayOrig = { start: new Date(2026, 11, 21, 0, 0).getTime(), end: new Date(2026, 11, 24, 0, 0).getTime(), allDay: true, days: 3 };
+  const allDayMoved = buildEventTimes("2026-12-22", "09:00", "10:00", true, allDayOrig);
+  assert.ok(allDayMoved);
+  assert.equal(allDayMoved.date, "2026-12-22");
+  assert.equal(allDayMoved.days, 3);
+  assert.equal(allDayMoved.start, day);
+  assert.equal(allDayMoved.end, new Date(2026, 11, 25, 0, 0).getTime());
+
+  assert.equal(buildEventTimes("invalid", "10:00", "11:00", false), null);
+});
+
+test("all-day local events store civil date + days and never shift across time zones", () => {
+  const prevTz = process.env.TZ;
+  try {
+    process.env.TZ = "Europe/Rome";
+    const built = buildEventTimes("2026-12-22", "09:00", "10:00", true);
+    assert.ok(built);
+    const stored = normalizeStoredLocalEvents([
+      { id: "local:tz", allDay: true, date: built.date, days: built.days, title: "Holiday", location: "", description: "", color: "" },
+    ]);
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].allDay, true);
+    if (stored[0].allDay) {
+      assert.equal(stored[0].date, "2026-12-22");
+      assert.equal(stored[0].days, 1);
+    }
+
+    // Read the same stored record in London (1 hour behind Rome): must stay strictly on Dec 22.
+    process.env.TZ = "Europe/London";
+    const londonEvents = materializeLocalEvents(stored);
+    const dec21 = new Date(2026, 11, 21, 0, 0, 0, 0).getTime();
+    const dec22 = new Date(2026, 11, 22, 0, 0, 0, 0).getTime();
+    const dec23 = new Date(2026, 11, 23, 0, 0, 0, 0).getTime();
+    assert.equal(eventsOn(londonEvents, dec21).length, 0);
+    assert.equal(eventsOn(londonEvents, dec22).length, 1);
+    assert.equal(eventsOn(londonEvents, dec23).length, 0);
+  } finally {
+    if (prevTz === undefined) delete process.env.TZ;
+    else process.env.TZ = prevTz;
+  }
+});
+
+test("shiftEndTime preserves duration across midnight and 12-hour AM/PM picks", () => {
+  assert.equal(timeStringOf(new Date(2026, 11, 22, 9, 5).getTime()), "09:05");
+  assert.equal(joinTimeParts(7, 5), "07:05");
+  assert.equal(shiftEndTime("10:00", "11:30", "14:00"), "15:30");
+  assert.equal(shiftEndTime("10:00", "11:00", "23:30"), "00:30");
+
+  // 3:00 PM - 5:00 PM: picking 11 (11:00 PM) and then AM (11:00 AM) must land on 1:00 PM, not 11:59 AM.
+  const afterHour11 = shiftEndTime("15:00", "17:00", "23:00");
+  assert.equal(afterHour11, "01:00");
+  const afterAm = shiftEndTime("23:00", afterHour11, "11:00");
+  assert.equal(afterAm, "13:00");
+
+  // Zero-length event stays zero-length when moved.
+  assert.equal(shiftEndTime("14:00", "14:00", "16:00"), "16:00");
+
+  assert.equal(cycleEventColor(PALETTE[0]), PALETTE[1]);
+  assert.equal(cycleEventColor(PALETTE[PALETTE.length - 1]), PALETTE[0]);
+  assert.equal(cycleEventColor("#123456"), PALETTE[0]);
+});
+
+test("a moved local event gets a fresh notice after its previous time was dismissed", () => {
+  const first = ev("local:1", at(10, 10, 0), at(10, 11, 0));
+  const dismissed = new Set([noticeKey(first)]);
+  assert.equal(dueEvent([first], at(10, 9, 55), 10, dismissed), null);
+  const moved = ev("local:1", at(10, 15, 0), at(10, 16, 0));
+  assert.equal(dueEvent([moved], at(10, 14, 55), 10, dismissed)?.id, "local:1");
 });

@@ -2526,5 +2526,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Вимкніть панель перед видаленням Crest. Інакше панель завдань Windows повернеться лише під час наступного входу в систему, а якщо після цього вона приховуватиметься автоматично, вимкніть це в Налаштуваннях Windows у розділі «Панель завдань»",
  "Sprechende": "Хто говорить",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на лівому та правому краях екрана",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію",
+ "Neuer Termin": "Нова подія",
+ "Termin bearbeiten": "Редагувати подію",
+ "Lokal (Crest)": "Локально (Crest)",
+ "Ort (optional)": "Місце (необов'язково)",
+ "Notiz (optional)": "Нотатка (необов'язково)",
+ "Speichern …": "Збереження …",
+ "Speichern fehlgeschlagen": "Не вдалося зберегти",
+ "Zu viele lokale Termine": "Забагато локальних подій",
+ "Neue Termine bleiben lokal in Crest": "Нові події зберігаються локально в Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Створюйте локальні події або додайте посилання ICS (Google, Outlook, iCloud) чи обліковий запис CalDAV.",
+ "Startzeit": "Час початку",
+ "Endzeit": "Час завершення",
+ "Dieser Termin wurde bereits gelöscht": "Цю подію вже видалено",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Нагадування працюють лише тоді, коли ввімкнено інструмент «Календар»."
 }

@@ -2527,5 +2527,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Crest अनइंस्टॉल करने से पहले बार बंद करें। वरना Windows टास्कबार अगली बार साइन इन करने पर ही लौटेगा, और अगर वह फिर अपने-आप छिपने लगे, तो उसे Windows सेटिंग्स में टास्कबार के तहत बंद करें",
  "Sprechende": "बोलने वाले",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "बाईं और दाईं स्क्रीन किनारों पर उपलब्ध नहीं",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "बंद रूप लाइन पर सेट होने पर दिखाई नहीं देता"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "बंद रूप लाइन पर सेट होने पर दिखाई नहीं देता",
+ "Neuer Termin": "नया ईवेंट",
+ "Termin bearbeiten": "ईवेंट संपादित करें",
+ "Lokal (Crest)": "स्थानीय (Crest)",
+ "Ort (optional)": "स्थान (वैकल्पिक)",
+ "Notiz (optional)": "नोट (वैकल्पिक)",
+ "Speichern …": "सहेजा जा रहा है …",
+ "Speichern fehlgeschlagen": "सहेजना विफल रहा",
+ "Zu viele lokale Termine": "बहुत अधिक स्थानीय ईवेंट",
+ "Neue Termine bleiben lokal in Crest": "नए ईवेंट Crest में स्थानीय रूप से सहेजे जाते हैं",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "स्थानीय ईवेंट बनाएं या ICS लिंक (Google, Outlook, iCloud) या CalDAV खाता जोड़ें।",
+ "Startzeit": "शुरू होने का समय",
+ "Endzeit": "समाप्त होने का समय",
+ "Dieser Termin wurde bereits gelöscht": "यह इवेंट पहले ही हटा दिया गया है",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "रिमाइंडर केवल तभी चलते हैं जब कैलेंडर टूल चालू हो।"
 }

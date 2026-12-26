@@ -2527,5 +2527,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Desactiva la barra antes de desinstalar Crest. Si no, la barra de tareas de Windows solo vuelve en el próximo inicio de sesión, y si después se oculta sola, desactívalo en Configuración de Windows, en Barra de tareas",
  "Sprechende": "Quién habla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "No disponible en los bordes izquierdo y derecho de la pantalla",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea",
+ "Neuer Termin": "Nuevo evento",
+ "Termin bearbeiten": "Editar evento",
+ "Lokal (Crest)": "Local (Crest)",
+ "Ort (optional)": "Ubicación (opcional)",
+ "Notiz (optional)": "Nota (opcional)",
+ "Speichern …": "Guardando …",
+ "Speichern fehlgeschlagen": "No se pudo guardar",
+ "Zu viele lokale Termine": "Demasiados eventos locales",
+ "Neue Termine bleiben lokal in Crest": "Los eventos nuevos se guardan localmente en Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Crea eventos locales o añade un enlace ICS (Google, Outlook, iCloud) o una cuenta CalDAV.",
+ "Startzeit": "Hora de inicio",
+ "Endzeit": "Hora de fin",
+ "Dieser Termin wurde bereits gelöscht": "Este evento ya fue eliminado",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Los recordatorios solo funcionan con la herramienta Calendario activada."
 }

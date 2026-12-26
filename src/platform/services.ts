@@ -1923,6 +1923,8 @@ export interface CalendarEvent {
   start: number;
   end: number;
   allDay: boolean;
+  /** Optional per-event `#rrggbb` colour; empty or omitted uses the calendar's colour. */
+  color?: string;
 }
 
 export interface CalendarData {

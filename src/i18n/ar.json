@@ -2527,5 +2527,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "أوقف الشريط قبل إلغاء تثبيت Crest. وإلا فلن يعود شريط مهام Windows إلا عند تسجيل الدخول التالي، وإذا صار يختفي تلقائيًا بعدها فأوقف ذلك من إعدادات Windows ضمن شريط المهام",
  "Sprechende": "المتحدثون",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "غير متاح على الحافتين اليسرى واليمنى للشاشة",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "غير مرئي عندما يكون نمط الإغلاق مضبوطاً على خط"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "غير مرئي عندما يكون نمط الإغلاق مضبوطاً على خط",
+ "Neuer Termin": "حدث جديد",
+ "Termin bearbeiten": "تعديل الحدث",
+ "Lokal (Crest)": "محلي (Crest)",
+ "Ort (optional)": "المكان (اختياري)",
+ "Notiz (optional)": "ملاحظة (اختياري)",
+ "Speichern …": "جارٍ الحفظ …",
+ "Speichern fehlgeschlagen": "تعذر الحفظ",
+ "Zu viele lokale Termine": "عدد كبير جدًا من الأحداث المحلية",
+ "Neue Termine bleiben lokal in Crest": "تبقى الأحداث الجديدة محلية في Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "أنشئ أحداثًا محلية أو أضف رابط ICS (Google أو Outlook أو iCloud) أو حساب CalDAV.",
+ "Startzeit": "وقت البدء",
+ "Endzeit": "وقت الانتهاء",
+ "Dieser Termin wurde bereits gelöscht": "تم حذف هذا الحدث بالفعل",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "تعمل التذكيرات فقط عندما تكون أداة التقويم مفعّلة."
 }

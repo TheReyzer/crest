@@ -2527,5 +2527,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Désactive la barre avant de désinstaller Crest. Sinon, la barre des tâches de Windows ne revient qu'à la prochaine connexion, et si elle se masque ensuite toute seule, désactive-le dans les Paramètres de Windows, sous Barre des tâches",
  "Sprechende": "Interlocuteurs",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponible sur les bords gauche et droit de l'écran",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visible lorsque le style fermé est réglé sur Ligne"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visible lorsque le style fermé est réglé sur Ligne",
+ "Neuer Termin": "Nouvel événement",
+ "Termin bearbeiten": "Modifier l'événement",
+ "Lokal (Crest)": "Local (Crest)",
+ "Ort (optional)": "Lieu (facultatif)",
+ "Notiz (optional)": "Note (facultatif)",
+ "Speichern …": "Enregistrement …",
+ "Speichern fehlgeschlagen": "Échec de l'enregistrement",
+ "Zu viele lokale Termine": "Trop d'événements locaux",
+ "Neue Termine bleiben lokal in Crest": "Les nouveaux événements restent locaux dans Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Créez des événements locaux ou ajoutez un lien ICS (Google, Outlook, iCloud) ou un compte CalDAV.",
+ "Startzeit": "Heure de début",
+ "Endzeit": "Heure de fin",
+ "Dieser Termin wurde bereits gelöscht": "Cet événement a déjà été supprimé",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Les rappels ne fonctionnent que lorsque l'outil Calendrier est activé."
 }

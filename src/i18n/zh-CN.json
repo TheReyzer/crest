@@ -2527,5 +2527,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "卸载 Crest 前请先关闭此栏。否则 Windows 任务栏要到下次登录时才会恢复；如果之后它会自动隐藏，请在 Windows 设置的“任务栏”中关闭该选项",
  "Sprechende": "说话者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "在屏幕左右边缘不可用",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折叠样式设为线条时不可见"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折叠样式设为线条时不可见",
+ "Neuer Termin": "新建日程",
+ "Termin bearbeiten": "编辑日程",
+ "Lokal (Crest)": "本地 (Crest)",
+ "Ort (optional)": "地点 (可选)",
+ "Notiz (optional)": "备注 (可选)",
+ "Speichern …": "正在保存 …",
+ "Speichern fehlgeschlagen": "保存失败",
+ "Zu viele lokale Termine": "本地日程过多",
+ "Neue Termine bleiben lokal in Crest": "新建日程仅保存在 Crest 本地",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "创建本地日程，或添加 ICS 链接 (Google、Outlook、iCloud) 或 CalDAV 账号。",
+ "Startzeit": "开始时间",
+ "Endzeit": "结束时间",
+ "Dieser Termin wurde bereits gelöscht": "此日程已被删除",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "仅在启用日历工具时才会触发提醒。"
 }

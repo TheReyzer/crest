@@ -2527,5 +2527,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Выключите панель перед удалением Crest. Иначе панель задач Windows вернётся только при следующем входе в систему, а если она затем будет скрываться сама, отключите это в Параметрах Windows в разделе «Панель задач»",
  "Sprechende": "Говорящие",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на левом и правом краях экрана",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не отображается, пока для закрытого вида выбрана Линия"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не отображается, пока для закрытого вида выбрана Линия",
+ "Neuer Termin": "Новое событие",
+ "Termin bearbeiten": "Редактировать событие",
+ "Lokal (Crest)": "Локально (Crest)",
+ "Ort (optional)": "Место (необязательно)",
+ "Notiz (optional)": "Заметка (необязательно)",
+ "Speichern …": "Сохранение …",
+ "Speichern fehlgeschlagen": "Не удалось сохранить",
+ "Zu viele lokale Termine": "Слишком много локальных событий",
+ "Neue Termine bleiben lokal in Crest": "Новые события сохраняются локально в Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Создавайте локальные события или добавьте ссылку ICS (Google, Outlook, iCloud) или аккаунт CalDAV.",
+ "Startzeit": "Время начала",
+ "Endzeit": "Время окончания",
+ "Dieser Termin wurde bereits gelöscht": "Это событие уже удалено",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Напоминания работают только при включённом инструменте «Календарь»."
 }

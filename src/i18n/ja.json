@@ -2527,5 +2527,19 @@
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Crest をアンインストールする前にバーをオフにしてください。そうしないと Windows のタスクバーは次のサインインまで戻らず、その後自動的に隠れる場合は Windows の設定の [タスクバー] でオフにしてください",
  "Sprechende": "話者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "画面の左右の端では利用できません",
- "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません"
+ "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません",
+ "Neuer Termin": "新しい予定",
+ "Termin bearbeiten": "予定を編集",
+ "Lokal (Crest)": "ローカル (Crest)",
+ "Ort (optional)": "場所 (任意)",
+ "Notiz (optional)": "メモ (任意)",
+ "Speichern …": "保存中 …",
+ "Speichern fehlgeschlagen": "保存に失敗しました",
+ "Zu viele lokale Termine": "ローカル予定が多すぎます",
+ "Neue Termine bleiben lokal in Crest": "新しい予定は Crest 内にローカル保存されます",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "ローカル予定を作成するか、ICS リンク (Google、Outlook、iCloud) または CalDAV アカウントを追加してください。",
+ "Startzeit": "開始時刻",
+ "Endzeit": "終了時刻",
+ "Dieser Termin wurde bereits gelöscht": "この予定はすでに削除されています",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "リマインダーはカレンダーツールが有効な間のみ動作します。"
 }
