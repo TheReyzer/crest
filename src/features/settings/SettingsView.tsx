@@ -1785,9 +1785,9 @@ function PetSettingsRows() {
 }
 
 /** Closed-row parts fed by Windows-only code (hardware readings, the Discord tool, the download watcher, the Bluetooth batteries). */
-const NO_MAC_PARTS = new Set<PartId>(["readings", "discord", "downloads", "bluetooth"]);
+const NO_MAC_PARTS = new Set<PartId>(["readings", "discord", "meeting", "downloads", "bluetooth"]);
 /** On Linux the hardware readings and the Bluetooth batteries have a backend; the Discord tool and the download watcher do not. */
-const NO_LINUX_PARTS = new Set<PartId>(["discord", "downloads"]);
+const NO_LINUX_PARTS = new Set<PartId>(["discord", "meeting", "downloads"]);
 
 /** Parts of the closed row (notch and capsule share them): drag to reorder, switch on/off. Same pattern as `Tools()`. */
 function ClosedParts() {

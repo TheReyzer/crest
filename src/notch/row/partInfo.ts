@@ -1,5 +1,5 @@
 import {
-  AppWindow, ArrowsLeftRight, BatteryFull, Bluetooth, CalendarBlank, ChartDonut, ChartLineUp, ChatCircle, CheckCircle, Clock, ClockClockwise, CloudSun, Coffee, Cloud, Cpu, CurrencyDollar, DownloadSimple, Gauge,
+  AppWindow, ArrowsLeftRight, BatteryFull, Bluetooth, CalendarBlank, ChartDonut, ChartLineUp, ChatCircle, CheckCircle, Clock, ClockClockwise, CloudSun, Coffee, Cloud, Cpu, CurrencyDollar, DownloadSimple, Gauge, VideoCamera,
   GlobeHemisphereWest, HardDrives, GithubLogo, Hourglass, ImageSquare, Microphone, MusicNote, NotePencil, NumberSquareOne, PuzzlePiece, SunHorizon, TerminalWindow, Thermometer, Timer, Waveform,
   type Icon,
 } from "../../ui/iconset";
@@ -11,6 +11,7 @@ import type { PartId } from "./parts";
 export const partInfo: Record<PartId, { label: string; icon: Icon; hue: Hue }> = {
   timer: { label: "Timer", icon: Timer, hue: "orange" },
   discord: { label: "Discord", icon: DiscordLogo, hue: "indigo" },
+  meeting: { label: "Besprechung", icon: VideoCamera, hue: "indigo" },
   rings: { label: "AI-Nutzung", icon: ChartDonut, hue: "purple" },
   title: { label: "Songtitel", icon: MusicNote, hue: "pink" },
   readings: { label: "Auslastung", icon: Cpu, hue: "red" },

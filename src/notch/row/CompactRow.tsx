@@ -24,6 +24,8 @@ import { READING_GAP, ReadingView, readingWidth, useReadings } from "./parts/Rea
 import { Clock, clockWidth } from "./parts/Clock";
 import { TimerPart, timerWidth } from "./parts/TimerPart";
 import { DiscordPart, discordWidth, useSpeakerView } from "./parts/DiscordPart";
+import { MeetingPart, meetingWidth } from "./parts/MeetingPart";
+import { useMeeting } from "../../features/meeting/store";
 import { GithubPart, githubWidth, useGithubToday } from "./parts/GithubPart";
 import { LeetcodePart, leetcodeWidth, useLeetcodeToday } from "./parts/LeetcodePart";
 import { WeatherPart, useWeatherNow, weatherWidth } from "./parts/WeatherPart";
@@ -88,6 +90,7 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
   const playing = useHeld(!!np?.isPlaying, RELEASE_CAPTURE_MS);
   const running = timer.use().endsAt !== null;
   const call = useDiscordCall();
+  const meeting = useMeeting();
   const discordSpeakers = useSpeakerView(call, speakers && !!call && closed.parts.discord, false);
   const rings = ringProviders(usage.use().providers);
   const gaming = useGamingLive();
@@ -140,6 +143,7 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
     if (!lyricOnly && musicOnly && !shownWhileMusicOnly(id, gaming, !!titleLyric)) continue;
     if (id === "timer" && running) fixed(id, timerWidth(timer.get().duration), () => <TimerPart paused={covered} />);
     else if (id === "discord" && call) fixed(id, discordWidth(speakers, discordSpeakers), () => <DiscordPart call={call} paused={covered} showSpeakers={speakers} view={discordSpeakers} />);
+    else if (id === "meeting" && meeting) fixed(id, meetingWidth(meeting), () => <MeetingPart meeting={meeting} />);
     else if (id === "equalizer" && np && playing) fixed(id, 16, () => <Equalizer playing={np.isPlaying && !covered} />);
     else if (id === "github" && gh) fixed(id, githubWidth(gh.count), () => <GithubPart count={gh.count} level={gh.level} />);
     else if (id === "leetcode" && lc) fixed(id, leetcodeWidth(lc.count), () => <LeetcodePart count={lc.count} level={lc.level} />);

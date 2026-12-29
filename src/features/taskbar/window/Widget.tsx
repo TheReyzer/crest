@@ -106,6 +106,7 @@ const inRow = (gap: number, widths: number[], nodes: ReactNode[]): Body => ({
 function part(id: PartId, ctx: WidgetContext): Body | null {
   const { feed: f, paused, hovered, clock, h12, titleLoop, timerRunning, timerDuration, variants, zones, at, sample } = ctx;
   switch (id) {
+    case "meeting": return null;
     case "clock": {
       const v = variantOf(variants, "clock"), zone = zones[0];
       if (v === "analog") return { node: <BarAnalog h12={h12} paused={paused} at={at} />, width: ANALOG };
@@ -252,6 +253,7 @@ export function widgetBody(id: PartId, ctx: WidgetContext): Body & { drawn: bool
 
 /** The slices of the feed each widget draws. */
 const SLICES: Record<PartId, (keyof BarFeed)[]> = {
+  meeting: [],
   clock: [],
   timer: [],
   equalizer: ["playing"],

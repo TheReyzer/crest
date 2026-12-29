@@ -333,7 +333,7 @@ export const ROW_SYMBOLS = [
   "screen_record", "screen_search_desktop", "search", "sell", "settings_backup_restore", "shield_lock", "show_chart", "smart_toy",
   "speaker", "speed", "sports_esports", "star", "stop_circle", "stop_screen_share", "storage", "storefront", "straighten", "style",
   "swap_horiz", "tag", "terminal", "thermometer", "timelapse", "timer", "touch_app", "translate", "travel_explore", "trending_up",
-  "troubleshoot", "tune", "update", "usb", "visibility", "visibility_off", "volume_up", "wallpaper", "warning", "water_drop",
+  "troubleshoot", "tune", "update", "usb", "videocam", "visibility", "visibility_off", "volume_up", "wallpaper", "warning", "water_drop",
   "water_full", "wb_twilight", "web_asset", "widgets", "wifi", "wifi_tethering", "zoom_in",
 ] as const;
 

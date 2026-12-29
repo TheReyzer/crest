@@ -45,6 +45,8 @@ import { ReadingView, readingWidth, useReadings } from "./parts/Readings";
 import { Clock, clockWidth } from "./parts/Clock";
 import { TimerPart, timerWidth } from "./parts/TimerPart";
 import { DISCORD_WIDTH, DiscordPart } from "./parts/DiscordPart";
+import { MEETING_SIDE_WIDTH, MeetingPart } from "./parts/MeetingPart";
+import { useMeeting } from "../../features/meeting/store";
 import { GithubPart, githubWidth, useGithubToday } from "./parts/GithubPart";
 import { LeetcodePart, leetcodeWidth, useLeetcodeToday } from "./parts/LeetcodePart";
 import { WeatherPart, useWeatherNow, weatherWidth } from "./parts/WeatherPart";
@@ -264,6 +266,7 @@ export function CompactColumn({ parts, room, onSize, hidden, refusal }: { parts:
   const playing = useHeld(!!np?.isPlaying, RELEASE_CAPTURE_MS);
   const running = timer.use().endsAt !== null;
   const call = useDiscordCall();
+  const meeting = useMeeting();
   const rings = ringProviders(usage.use().providers);
   const readings = useReadings(closed, useGamingLive(), true);
   const dots = usePrivacyDots();
@@ -279,6 +282,7 @@ export function CompactColumn({ parts, room, onSize, hidden, refusal }: { parts:
     if (!closed.parts[id] && id !== "readings") continue;
     if (id === "timer" && running) fixed.push({ id, w: timerWidth(timer.get().duration), h: 20, draw: () => <TimerPart paused={false} /> });
     else if (id === "discord" && call) fixed.push({ id, w: DISCORD_WIDTH, h: 20, draw: () => <DiscordPart call={call} paused={false} showSpeakers={s.discord.closedSpeakers} side /> });
+    else if (id === "meeting" && meeting) fixed.push({ id, w: MEETING_SIDE_WIDTH, h: 20, draw: () => <MeetingPart meeting={meeting} side /> });
     else if (id === "equalizer" && np && playing) fixed.push({ id, w: 16, h: 16, draw: () => <Equalizer playing={np.isPlaying} /> });
     else if (id === "github" && gh) fixed.push({ id, w: githubWidth(gh.count), h: 16, draw: () => <GithubPart count={gh.count} level={gh.level} /> });
     else if (id === "leetcode" && lc) fixed.push({ id, w: leetcodeWidth(lc.count), h: 16, draw: () => <LeetcodePart count={lc.count} level={lc.level} /> });

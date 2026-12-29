@@ -63,6 +63,8 @@ mod mirror;
 #[cfg(windows)]
 mod mixer;
 #[cfg(windows)]
+mod meeting;
+#[cfg(windows)]
 mod notch_strip;
 #[cfg(windows)]
 mod notice_sound;
@@ -190,7 +192,7 @@ const SETTINGS_DENIED: &[&str] = &[
     "launcher_shortcuts", "launcher_add_file", "clipboard_mode", "tray_texts", "media_pin", "status_configure", "status_bar", "notices_configure",
     "notices_banners", "notices_sounds", "discord_configure", "downloads_configure", "sharing_hide", "keep_awake_set",
     "mirror_picture_set", "glass_backdrop", "glass_live_start", "glass_live_stop", "glass_live_exclude", "display_alert",
-    "timer_window_open", "taskbar_apply", "taskbar_hit_rects", "taskbar_window", "taskbar_release", "taskbar_panel", "taskbar_ask",
+    "timer_window_open", "meeting_state", "meeting_focus", "taskbar_apply", "taskbar_hit_rects", "taskbar_window", "taskbar_release", "taskbar_panel", "taskbar_ask",
     "taskbar_auto_hide", "taskbar_slid", "taskbar_shell", "taskbar_windows_pins", "taskbar_tray_on", "taskbar_tray_click",
     "taskbar_tray_native", "taskbar_tray_native_available",
     "taskbar_settings", "taskbar_wifi_scan", "taskbar_wifi_allow", "taskbar_wifi_focus", "taskbar_wifi_connect", "taskbar_wifi_disconnect", "taskbar_wifi_cancel",
@@ -634,6 +636,10 @@ pub fn run() {
             power::power_plan_set,
             #[cfg(windows)]
             privacy::privacy_state,
+            #[cfg(windows)]
+            meeting::meeting_state,
+            #[cfg(windows)]
+            meeting::meeting_focus,
             #[cfg(windows)]
             discord::discord_configure,
             #[cfg(windows)]
@@ -1814,6 +1820,7 @@ mod tests {
         assert!(ok("taskbar", "taskbar_tray_native") && ok("taskbar-1", "taskbar_tray_native") && !ok("settings", "taskbar_tray_native"));
         assert!(ok("taskbar", "taskbar_tray_native_available") && ok("taskbar-1", "taskbar_tray_native_available") && !ok("settings", "taskbar_tray_native_available"));
         assert!(ok("notch", "taskbar_tray_click") && !ok("settings", "taskbar_tray_click"));
+        assert!(["meeting_state", "meeting_focus"].iter().all(|c| ok("notch", c) && !ok("taskbar", c) && !ok("settings", c)));
         assert!(ok("taskbar", "taskbar_decor") && ok("taskbar-1", "taskbar_decor_images"));
         assert!(!ok("settings", "taskbar_decor") && !ok("settings", "taskbar_decor_images"));
         assert!(ok("taskbar", "taskbar_badges") && ok("taskbar-1", "taskbar_badges") && !ok("settings", "taskbar_badges"));

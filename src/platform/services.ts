@@ -981,6 +981,20 @@ export interface FocusState {
   kind: "focus" | "dnd";
 }
 
+export interface MeetingInfo {
+  provider: "meet" | "teams" | "zoom";
+  appName: string;
+  title: string;
+  hwnd: number;
+  pid: number;
+  micMuted: boolean | null;
+}
+
+export const meeting = {
+  state: (): Promise<MeetingInfo | null> => isNative ? invoke<MeetingInfo | null>("meeting_state").catch(() => null) : Promise.resolve(null),
+  focus: (hwnd: number): Promise<void> => isNative ? invoke("meeting_focus", { hwnd }) : Promise.resolve(),
+};
+
 /** One active playback device (src-tauri/src/controls.rs). */
 export interface AudioOutput {
   id: string;

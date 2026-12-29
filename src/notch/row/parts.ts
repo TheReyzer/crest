@@ -1,6 +1,6 @@
 // Settings model of the closed notch's row: which parts show and in what order. Pure, so the saved shape can be repaired (and tested) without the app around it.
 
-export const PART_IDS = ["timer", "discord", "rings", "title", "readings", "equalizer", "clock", "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare", "plugin"] as const;
+export const PART_IDS = ["timer", "discord", "meeting", "rings", "title", "readings", "equalizer", "clock", "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare", "plugin"] as const;
 export type PartId = (typeof PART_IDS)[number];
 /** Widgets of Crest's bar alone: the closed row draws nothing for them, and its settings do not list them. */
 export const BAR_ONLY: readonly PartId[] = ["disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "keepawake", "unread", "wallpaper", "revenue", "cloudflare"];
@@ -37,7 +37,7 @@ export interface StatusAlerts {
 
 export const CLOSED_DEFAULTS: ClosedSettings = {
   order: [...PART_IDS],
-  parts: { timer: true, discord: true, rings: true, title: false, readings: false, equalizer: true, clock: false, github: false, leetcode: false, calendar: false, script: false, downloads: true, weather: false, disk: false, processes: false, battery: false, mic: false, stopwatch: false, todo: false, note: false, progress: false, date: false, world: false, currency: false, crypto: false, temps: false, bluetooth: false, keepawake: false, unread: false, screentime: false, timeline: false, wallpaper: false, revenue: false, cloudflare: false, plugin: false },
+  parts: { timer: true, discord: true, meeting: false, rings: true, title: false, readings: false, equalizer: true, clock: false, github: false, leetcode: false, calendar: false, script: false, downloads: true, weather: false, disk: false, processes: false, battery: false, mic: false, stopwatch: false, todo: false, note: false, progress: false, date: false, world: false, currency: false, crypto: false, temps: false, bluetooth: false, keepawake: false, unread: false, screentime: false, timeline: false, wallpaper: false, revenue: false, cloudflare: false, plugin: false },
   readings: { cpu: true, ram: true, gpu: true, net: false, power: false, battery: false, temp: false },
   clockSeconds: false, clockDate: false, batteryTime: false, lineProgress: true, quotaAlerts: true, downloadAlerts: true,
   statusAlerts: {
@@ -80,7 +80,7 @@ export function normalizePet(saved: unknown): PetSettings {
 export const trackCaption = (title: string, artist: string) => [title.trim(), artist.trim()].filter(Boolean).join(" · ");
 
 /** The parts that stay beside a sung line of the lyrics-only row: a running timer, a Discord call, and the readings while gaming mode is live (#214). */
-export const besideLyric = (id: PartId, gaming: boolean) => id === "timer" || id === "discord" || (gaming && id === "readings");
+export const besideLyric = (id: PartId, gaming: boolean) => id === "timer" || id === "discord" || id === "meeting" || (gaming && id === "readings");
 
 /** Parts that stay in the closed row while "Only cover and lyrics while playing" is on: live activities from `besideLyric`, active downloads, and the title slot only while it shows a lyric (#208). */
 export const shownWhileMusicOnly = (id: PartId, gaming: boolean, titleLyric: boolean) =>
@@ -141,6 +141,7 @@ export function partTool(part: string): string | null {
     case "awake":
     case "powerTimer":
     case "bluetooth":
+    case "meeting":
       return "overview";
     case "screentime":
     case "timeline":

@@ -56,6 +56,8 @@ A small cup at the end of the row means keep awake is on (see Overview).
 
 **Privacy dots** turn green when the microphone or camera is in use and red while the screen is being recorded, like on an iPhone. On Windows the red dot, and the presentation mode that can turn on with it, only see Windows' own capture tools (Snipping Tool, Click to Do) and Store apps: Windows keeps no record when a desktop app such as OBS, Zoom, Discord or a browser records or shares the screen. To keep Crest out of every recording, turn on **Hide Crest from screen sharing and recordings**.
 
+**Meeting** (off by default, under **Settings → Display → Content**) adds a live indicator to the closed notch for a Meet, Teams or Zoom call while that app is using the microphone, showing the app and elapsed time. Windows' local microphone-use records, active audio capture sessions and the visible app-window title identify the call; browser tabs are not read and audio or video is not captured. Overview shows the active call row with one-click microphone mute, returning to the call window and a shortcut to Notes.
+
 ## Notices
 
 Notices appear over the row, one at a time:

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CaretDown, Coffee, Eye, EyeSlash, Moon, MusicNoteSimple, SkipForward, Timer } from "../../ui/iconset";
+import { CaretDown, Coffee, Eye, EyeSlash, Microphone, MicrophoneSlash, Moon, MusicNoteSimple, NotePencil, SkipForward, Timer, VideoCamera } from "../../ui/iconset";
 import { DiscordLogo } from "../../ui/brands";
 import { isMac, noWinApis } from "../../platform/native";
 import { content, springs } from "../../design/motion";
@@ -34,6 +34,9 @@ import { BRIGHTNESS_ROW, BrightnessTile, OutputList, VolumeTile, useBrightness, 
 import { awake, powerRefused, powerTimer, powerWarning, startAwake, stopAwake } from "./store";
 import { TILES } from "./parts";
 import { RecycleRow, useRecycle } from "./RecycleRow";
+import { meeting as meetingService } from "../../platform/services";
+import { toggleMeetingMic, useMeeting } from "../meeting/store";
+import { formatMeetingElapsed } from "../meeting/model";
 
 /*
  *   14:32                                    ☀ 18°
@@ -179,11 +182,12 @@ function Activity() {
   // The bar's Discord widget can hold a call with the tool off; then the row keeps the music, as opening the notch does (live.tsx).
   const discordOn = discordToolOn(settings.use());
   const call = useDiscordCall();
+  const live = useMeeting();
   const tm = timer.use();
   const remaining = useRemaining();
   const timerLive = tm.endsAt !== null || tm.finished;
 
-  let item: { key: string; tab: string; icon: ReactNode; title: string; detail: string; trailing?: ReactNode; controls?: ReactNode } | null = null;
+  let item: { key: string; tab?: string; onClick?: () => void; icon: ReactNode; title: string; detail: string; trailing?: ReactNode; controls?: ReactNode } | null = null;
   if (timerLive) {
     item = {
       key: "timer",
@@ -191,6 +195,32 @@ function Activity() {
       icon: <Timer size={18} weight="bold" className={tm.mode === "focus" ? "text-orange" : "text-green"} />,
       title: tm.finished ? t(tm.mode === "focus" ? "Fokus abgelaufen" : "Pause abgelaufen") : t(tm.mode === "focus" ? "Fokus" : "Pause"),
       detail: tm.finished ? t("Zum Schließen öffnen") : t("noch {time}", { time: formatClock(remaining) }),
+    };
+  } else if (live) {
+    item = {
+      key: "meeting",
+      onClick: () => void meetingService.focus(live.hwnd).catch(() => {}),
+      icon: <VideoCamera size={18} weight="fill" className="text-indigo" />,
+      title: t("Besprechung: {app}", { app: live.appName }),
+      detail: t("Dauer: {time}", { time: formatMeetingElapsed(live.elapsed) }),
+      controls: (
+        <>
+          <button
+            aria-label={t(live.micMuted ? "Mikrofon aktivieren" : "Mikrofon stummschalten")}
+            title={t(live.micMuted ? "Mikrofon aktivieren" : "Mikrofon stummschalten")}
+            className={`${ROW_CONTROL} ${live.micMuted ? "text-red" : ""}`}
+            onClick={() => void toggleMeetingMic()}
+          >
+            {live.micMuted ? <MicrophoneSlash size={16} weight="fill" /> : <Microphone size={16} weight="fill" />}
+          </button>
+          <button aria-label={t("Zum Meeting zurückkehren")} title={t("Zum Meeting zurückkehren")} className={ROW_CONTROL} onClick={() => void meetingService.focus(live.hwnd).catch(() => {})}>
+            <VideoCamera size={16} weight="fill" />
+          </button>
+          <button aria-label={t("Notizen öffnen")} title={t("Notizen öffnen")} className={ROW_CONTROL} onClick={() => navigate("notes")}>
+            <NotePencil size={16} weight="fill" />
+          </button>
+        </>
+      ),
     };
   } else if (call && discordOn) {
     item = {
@@ -228,7 +258,7 @@ function Activity() {
   }
 
   return (
-    <div className="relative h-11 overflow-hidden rounded-[12px] bg-fill-1 material:rounded-[16px]">
+    <div className="relative h-11 shrink-0 overflow-hidden rounded-[12px] bg-fill-1 material:rounded-[16px]">
       <AnimatePresence mode="popLayout" initial={false}>
         {item ? (
           <motion.div
@@ -239,8 +269,8 @@ function Activity() {
             exit={{ opacity: 0, transition: content.exit }}
           >
             <button
-              onClick={() => navigate(item.tab)}
-              className={`pressable pressable-wide pressable-fill absolute inset-0 flex items-center gap-2.5 ps-2.5 text-start ${item.controls ? "pe-20" : "pe-2.5"}`}
+              onClick={() => (item.onClick ? item.onClick() : item.tab && navigate(item.tab))}
+              className={`pressable pressable-wide pressable-fill absolute inset-0 flex items-center gap-2.5 ps-2.5 text-start ${item.controls ? (item.key === "meeting" ? "pe-28" : "pe-20") : "pe-2.5"}`}
             >
               <span className="flex size-7 shrink-0 items-center justify-center">{item.icon}</span>
               <span className="min-w-0 flex-1">

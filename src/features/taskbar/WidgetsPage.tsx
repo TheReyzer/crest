@@ -114,6 +114,7 @@ const VARIANT_LABEL: Record<string, string> = {
 };
 /** Each widget's row symbol under Material: the Material name of its partInfo icon, as the Content and Items lists draw it; the brand logos have none and keep a symbol of their own. */
 const SYMBOL: Record<PartId, RowSymbol> = {
+  meeting: "videocam",
   timer: "timer",
   discord: "record_voice_over",
   rings: "donut_large",

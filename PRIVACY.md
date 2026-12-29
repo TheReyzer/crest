@@ -41,6 +41,8 @@ The taskbar's **Window animation** (Settings, Taskbar; off by default; Windows o
 
 To remove your data, delete those folders (or the portable folder) and the "Crest/…" entries in the Credential Manager (the Keychain on a Mac).
 
+The **Meeting** part of the closed notch is off by default. When enabled, it checks Windows' local microphone-use records and active audio capture sessions once a second and reads the visible title of the matching Meet, Teams or Zoom window. It does not read browser tabs, capture or record audio or video, save meeting details, or send them over the network. The elapsed timer stays in memory while Crest runs.
+
 ## Which network requests it makes, and when
 
 Every request goes straight from your PC to the service named here. On by default are the AI usage rings, the weather in Overview (its switch under Settings → Tools, To-dos and Overview, turns it off), the update check every 4 hours and the daily count. Everything else makes no request until you set it up or turn it on.

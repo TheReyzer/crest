@@ -92,9 +92,9 @@ export const widgetTool = (id: PartId): string | null => (id === "clock" || id =
 export const widgetPanel = (id: PartId): "disks" | "clock" | "crypto" | "quick" | null =>
   id === "disk" ? "disks" : id === "progress" || id === "date" || id === "clock" ? "clock" : id === "crypto" ? "crypto" : id === "bluetooth" ? "quick" : null;
 
-/** The widgets the settings and the search offer: the plugins' only while an installed plugin may set a part (`plugins`), or while it is on the bar to be taken off. */
+/** The widgets the settings and the search offer: the plugins' only while an installed plugin may set a part (`plugins`), or while it is on the bar to be taken off; Meeting stays notch-only. */
 export const offeredWidgets = (zones: Record<Zone, BarItem[]>, plugins: boolean): PartId[] =>
-  PART_IDS.filter((id) => id !== "plugin" || plugins || barWidgets(zones).includes(id));
+  PART_IDS.filter((id) => id !== "meeting" && (id !== "plugin" || plugins || barWidgets(zones).includes(id)));
 
 /** Widgets with a right-click menu of their own over the Crest menu's rows (window/WidgetMenu.tsx). */
 export const hasWidgetMenu = (id: PartId): boolean => ["title", "stopwatch", "todo", "keepawake", "unread", "wallpaper"].includes(id);

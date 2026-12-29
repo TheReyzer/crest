@@ -19,7 +19,7 @@ test("a widget opens its tool; the clock, the disk widget, the time progress, th
   // stopwatch's starts and pauses, Keep awake's turns it on or off, Unread's opens an app, Revenue's and Cloudflare's their dashboards, Plugins' the plugin under the pointer.
   const none: readonly PartId[] = ["clock", "disk", "progress", "date", "crypto", "mic", "stopwatch", "bluetooth", "keepawake", "unread", "revenue", "cloudflare", "plugin"];
   const tools: Record<Exclude<PartId, "clock" | "disk" | "progress" | "date" | "crypto" | "mic" | "stopwatch" | "bluetooth" | "keepawake" | "unread" | "revenue" | "cloudflare" | "plugin">, string> = {
-    title: "media", equalizer: "media", timer: "timer", rings: "usage", readings: "system", script: "notices", downloads: "shelf", weather: "weather", calendar: "calendar", discord: "discord", github: "github", leetcode: "leetcode",
+    title: "media", equalizer: "media", timer: "timer", rings: "usage", readings: "system", script: "notices", downloads: "shelf", weather: "weather", calendar: "calendar", discord: "discord", meeting: "overview", github: "github", leetcode: "leetcode",
     processes: "system", battery: "system", todo: "todos", note: "notes", currency: "convert", world: "clocks",
     temps: "system", screentime: "screentime", timeline: "screentime", wallpaper: "wallpapers",
   };
@@ -67,8 +67,8 @@ test("the plugins' widget is offered while an installed plugin may set a part, o
   const off = TASKBAR_DEFAULTS.zones, on = addWidget(off, "plugin", "right");
   const offers = (zones: typeof off, plugins: boolean) => offeredWidgets(zones, plugins).includes("plugin");
   assert.deepEqual([offers(off, false), offers(off, true), offers(on, false), offers(on, true)], [false, true, true, true]);
-  // Every other widget always is.
-  assert.deepEqual(offeredWidgets(off, false), PART_IDS.filter((id) => id !== "plugin"));
+  // Every other widget always is, except notch-only Meeting.
+  assert.deepEqual(offeredWidgets(off, false), PART_IDS.filter((id) => id !== "plugin" && id !== "meeting"));
 });
 
 test("a removed widget leaves the bar", () => {

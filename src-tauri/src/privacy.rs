@@ -61,6 +61,28 @@ pub fn privacy_state() -> Privacy {
     Privacy { mic: busy(&["microphone"]), camera: busy(&["webcam"]), screen: busy(&SCREEN), location: busy(&["location"]) }
 }
 
+/// The active microphone apps, by executable name or package family. Used only to associate a live mic with a visible call window.
+pub(crate) fn active_microphone_apps() -> Vec<String> {
+    let own = Own::get();
+    let Some(key) = open(HKEY_CURRENT_USER, &format!(r"{BASE}\microphone")) else { return Vec::new() };
+    let mut apps = Vec::new();
+    for name in subkeys(key) {
+        let Some(sub) = open(key, &name) else { continue };
+        if name == "NonPackaged" {
+            for path in subkeys(sub) {
+                if !own.is(&path, true) && open(sub, &path).is_some_and(|k| running_close(k)) {
+                    apps.push(path.rsplit('#').next().unwrap_or(&path).to_lowercase());
+                }
+            }
+        } else if !own.is(&name, false) && running(sub) {
+            apps.push(name.to_lowercase());
+        }
+        close(sub);
+    }
+    close(key);
+    apps
+}
+
 fn any_in_use(base: &str, caps: &[&str], own: &Own) -> bool {
     caps.iter().any(|cap| in_use(&format!(r"{base}\{cap}"), own))
 }
