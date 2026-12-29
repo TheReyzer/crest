@@ -86,6 +86,7 @@ mod qr;
 mod romanize;
 mod screentime;
 mod standby;
+mod shelf_actions;
 mod translate;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod screen_policy;
@@ -201,6 +202,7 @@ const SETTINGS_DENIED: &[&str] = &[
     "taskbar_disk_scan", "taskbar_disk_scan_stop", "screentime_set", "wallpaper_set", "wallpaper_step", "wallpaper_fit", "wallpaper_folder",
     "wallpaper_pack_download", "wallpaper_pack_remove", "taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_eject", "taskbar_hotspot",
     "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set", "quick_night_light",
+    "shelf_convert_image", "shelf_zip",
 ];
 
 /// What the bar may call: its own hit zones, window list and window in front, listing and starting apps, pinning a listed window,
@@ -776,6 +778,8 @@ pub fn run() {
             pomelo_engine::wheel::pomelo_settings,
             phone_share::phone_share_start,
             phone_share::phone_share_stop,
+            shelf_actions::shelf_convert_image,
+            shelf_actions::shelf_zip,
             timer_window::timer_window_open,
             timer_window::timer_window_close,
             settings_window::settings_window_open,
@@ -1746,6 +1750,9 @@ mod tests {
         // that calls it), and takes what Ctrl+V or the paste button brings: files, a copied image it saves to Pictures, or text.
         assert!(ok("taskbar", "convert_probe") && ok("taskbar", "file_preview") && ok("taskbar", "open_path") && ok("taskbar", "copy_files"));
         assert!(ok("taskbar", "shelf_drag_out") && ok("taskbar", "clipboard_paste_files") && ok("taskbar", "shelf_clipboard_text"));
+        assert!(ok("notch", "shelf_convert_image") && ok("notch", "shelf_zip"));
+        assert!(!ok("settings", "shelf_convert_image") && !ok("settings", "shelf_zip"));
+        assert!(!ok("taskbar", "shelf_convert_image") && !ok("taskbar", "shelf_zip"));
         // A phone share lives in Rust and in the view that started it, which stops it and knows its own lost event by its address:
         // the bar starts and stops its own.
         assert!(ok("taskbar", "phone_share_start") && ok("taskbar", "phone_share_stop"));

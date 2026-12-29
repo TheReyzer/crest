@@ -366,6 +366,8 @@ Details: [themes.md](themes.md).
 
 ## Files
 
+The Shelf can convert selected images to JPEG (82% quality, resized to at most 1920 px), PNG or lossless WebP, and can put selected files or folders in a ZIP. Both actions run locally, create a new uniquely named file beside the selection and leave the originals alone; the result is added to the Shelf for dragging or sending to a phone. If one image in a batch fails, the other conversions still finish and the Shelf reports the success and failure counts. Image decoding is limited to 64 megapixels or 512 MB; ZIP input is limited to 500 files, 2,000 nodes, 32 folder levels and 500 MB. Symbolic links are rejected.
+
 **Files** (Windows only, off until you turn it on under **Settings → Tools**) converts and edits images, PDFs, audio and video, with the conversions and tools of Pomelo, Andrea Loroni's file app for Windows. The originals are never changed.
 
 - The work is done by `pomelo-engine.exe`, a separate program. It is closed source, not part of Crest and not under Crest's GPL-3.0; this repository holds only the bridge that starts it (`src-tauri/src/pomelo_engine`). The Microsoft Store version carries it inside its package (about 100 MB more), checked against the same SHA-256 when the package is built, and never downloads, updates or removes it; Windows removes it with Crest. The other versions do not ship it: the first opening of the tool explains it and offers **Download the program**, and only that click fetches it. Crest checks the download against the version and SHA-256 written in its own code, so a changed file is never installed, and keeps it in `pomelo-engine` in Crest's local data folder (beside Crest.exe in the portable build). **Remove**, under **Settings → Tools → Files**, deletes it.

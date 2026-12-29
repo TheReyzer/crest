@@ -8,6 +8,7 @@ import {
   Copy,
   DeviceMobile,
   File,
+  FileArchive,
   FileAudio,
   FileText,
   FileVideo,
@@ -26,7 +27,7 @@ import { isTaskbarWindow } from "../../lib/windowKind";
 import { draggingOut, drop, pasteFiles, takeDropped, usePasteFiles } from "../../platform/drop";
 import { HeaderActions, HeaderButton } from "../../notch/header";
 import { holdOpen } from "../../notch/useNotchState";
-import { clipboardText, copyFiles, filePreview, openFile, onPhoneShareLost, phoneShareStart, phoneShareStop, probeFiles, revealFile, shelfDragOut, type FileKind, type PhoneShare } from "../../platform/services";
+import { clipboardText, copyFiles, filePreview, openFile, onPhoneShareLost, phoneShareStart, phoneShareStop, probeFiles, revealFile, shelfConvertImage, shelfDragOut, shelfZip, type FileKind, type PhoneShare, type ShelfImageFormat } from "../../platform/services";
 import { addFiles, addText, dragPayload, isText, keyOf, normalizeItems, removeKeys, type FileItem, type ShelfItem, type TextItem } from "./model";
 import { NONE, clickSelect, dragKeys, prune, type Selection } from "./selection";
 import { lang, t, tBackend } from "../../i18n";
@@ -126,6 +127,11 @@ export function ShelfView() {
   const [selecting, setSelecting] = useState(false);
   /** Last drag out or send error (e.g. the files are gone), shown briefly in the header. */
   const [failed, setFailed] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionDetail, setActionDetail] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const [imageFormat, setImageFormat] = useState<ShelfImageFormat>("jpeg");
   const failTimer = useRef<number | undefined>(undefined);
   const [share, setShare] = useState<(PhoneShare & { paths: string[] }) | null>(null);
   const [rawSel, setSel] = useState<Selection>(NONE);
@@ -291,6 +297,51 @@ export function ShelfView() {
   }
 
   const picked = sel.keys.length;
+  const pickedFiles = items.filter((item): item is FileItem => !isText(item) && sel.keys.includes(item.path));
+  const canConvert = !isTaskbarWindow && picked > 0 && pickedFiles.length === picked && pickedFiles.every((item) => item.kind === "image");
+  const addActionOutputs = async (outputs: { path: string }[]) => {
+    if (!outputs.length) return;
+    const { files } = await probeFiles(outputs.map((output) => output.path));
+    shelf.set((list) => addFiles(list, files, Date.now()));
+  };
+  const convertPicked = async () => {
+    setActionBusy(true);
+    setFormatOpen(false);
+    setActionNotice(null);
+    setActionDetail(null);
+    try {
+      const batch = await shelfConvertImage(pickedFiles.map((item) => item.path), imageFormat, 82, imageFormat === "jpeg" ? 1920 : null);
+      await addActionOutputs(batch.completed);
+      if (batch.failed.length) {
+        setActionNotice(t("Bilder verarbeitet: {done} erfolgreich, {failed} fehlgeschlagen", { done: batch.completed.length, failed: batch.failed.length }));
+        const firstFailure = batch.failed[0];
+        const name = pickedFiles.find((item) => item.path === firstFailure.path)?.name ?? firstFailure.path;
+        setActionDetail(`${name}: ${tBackend(firstFailure.error)}`);
+      } else {
+        const before = batch.completed.reduce((sum, output) => sum + output.sizeBefore, 0);
+        const after = batch.completed.reduce((sum, output) => sum + output.sizeAfter, 0);
+        setActionNotice(t("Bild konvertiert: {before} auf {after}", { before: formatBytes(before), after: formatBytes(after) }));
+      }
+    } catch (error) {
+      fail(error, t("Konvertierung fehlgeschlagen"));
+    } finally {
+      setActionBusy(false);
+    }
+  };
+  const zipPicked = async () => {
+    setActionBusy(true);
+    setActionNotice(null);
+    setActionDetail(null);
+    try {
+      const output = await shelfZip(pickedFiles.map((item) => item.path));
+      await addActionOutputs([output]);
+      setActionNotice(t("ZIP erstellt: {size}", { size: formatBytes(output.sizeAfter) }));
+    } catch (error) {
+      fail(error, t("ZIP-Erstellung fehlgeschlagen"));
+    } finally {
+      setActionBusy(false);
+    }
+  };
 
   return (
     <div className="relative flex h-full flex-col px-4 pt-1 pb-2" {...drops}>
@@ -306,6 +357,27 @@ export function ShelfView() {
             <HeaderButton label={copied === "picked" ? t("Kopiert") : t("Auswahl kopieren")} onClick={() => void copyKeys(sel.keys, "picked")}>
               {copied === "picked" ? <Check size={14} weight="bold" /> : <Copy size={14} weight="bold" />}
             </HeaderButton>
+            {actionNotice !== null && <span role="status" aria-live="polite" title={actionDetail ?? actionNotice} className="me-1 max-w-52 truncate text-caption text-label-2">{actionNotice}</span>}
+            {canConvert && (
+              <>
+                <HeaderButton label={t("Bild umwandeln")} active={formatOpen} onClick={() => setFormatOpen((open) => !open)} disabled={actionBusy}>
+                  <ImageSquare size={14} weight="bold" />
+                </HeaderButton>
+                <AnimatePresence>
+                  {formatOpen && (
+                    <motion.div role="group" aria-label={t("Format")} className="absolute end-4 top-9 z-20 flex items-center gap-2 rounded-xl bg-notch p-2 shadow-lg ring-1 ring-fill-2" initial={{ opacity: 0, transform: "translateY(-3px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} exit={{ opacity: 0 }}>
+                      <select aria-label={t("Format")} value={imageFormat} onChange={(event) => setImageFormat(event.target.value as ShelfImageFormat)} className="h-7 rounded-lg bg-fill-2 px-2 text-caption text-label">
+                        <option value="jpeg">JPEG 82%</option>
+                        <option value="png">PNG</option>
+                        <option value="webp">WebP</option>
+                      </select>
+                      <button type="button" onClick={() => void convertPicked()} disabled={actionBusy} className="pressable h-7 rounded-lg bg-fill-3 px-2.5 text-caption font-medium text-label hover:bg-fill-2">{t("Umwandeln")}</button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </>
+            )}
+            {!isTaskbarWindow && pickedFiles.length > 0 && <HeaderButton label={t("ZIP erstellen")} onClick={() => void zipPicked()} disabled={actionBusy}><FileArchive size={14} weight="bold" /></HeaderButton>}
             {hasFiles(sel.keys) && (
               <PhoneButton onClick={() => sendToPhone(sel.keys)} />
             )}

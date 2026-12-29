@@ -1236,6 +1236,34 @@ export function onTimerPlaced(handler: (x: number, y: number) => void): () => vo
 
 // ---------- Shelf drag out and text (src-tauri/src/shelf.rs) ----------
 
+export type ShelfImageFormat = "jpeg" | "png" | "webp";
+
+export interface ShelfActionOutput {
+  path: string;
+  sizeBefore: number;
+  sizeAfter: number;
+}
+
+export interface ShelfImageConvertFailure {
+  path: string;
+  error: string;
+}
+
+export interface ShelfImageConvertBatch {
+  completed: ShelfActionOutput[];
+  failed: ShelfImageConvertFailure[];
+}
+
+/** Converts each selected image locally and leaves its source file untouched. */
+export function shelfConvertImage(paths: string[], format: ShelfImageFormat, quality = 82, maxEdge: number | null = null): Promise<ShelfImageConvertBatch> {
+  return isNative ? invoke("shelf_convert_image", { paths, format, quality, maxEdge }) : Promise.reject(new Error("A conversão exige o aplicativo Crest instalado"));
+}
+
+/** Creates a local ZIP beside the first selected item. */
+export function shelfZip(paths: string[]): Promise<ShelfActionOutput> {
+  return isNative ? invoke("shelf_zip", { paths }) : Promise.reject(new Error("A compactação exige o aplicativo Crest instalado"));
+}
+
 /**
  * Native drag of files (or, with no files, text) into other apps; resolves when it is dropped
  * or cancelled. Must be called while the left button is down.
